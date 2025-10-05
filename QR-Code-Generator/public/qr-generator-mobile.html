@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador QR Code - Telemóveis e Cartões SIM</title>
+    <link href="styles.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="easy.qrcode.min.js"></script>
+
+    <script>
+    // Verificar carregamento da biblioteca
+    window.addEventListener('load', function() {
+        if (typeof QRCode === 'undefined') {
+            console.error('❌ EasyQRCode não carregou!');
+            alert('ERRO: Biblioteca QR Code não disponível. Verifique a instalação.');
+        } else {
+            console.log('✅ EasyQRCode carregado com sucesso');
+        }
+    });
+    </script>
+     <script src="uuidv4.min.js"></script>
+    <script>
+        // Verificar se biblioteca carregou
+          window.addEventListener('load', function() {
+              if (typeof QRCode === 'undefined') {
+                  console.error('❌ Biblioteca EasyQRCode não carregou!');
+                  alert('Erro: Biblioteca QR Code não disponível');
+              } else {
+                  console.log('✅ Biblioteca EasyQRCode carregada com sucesso');
+              }
+          });
+    </script>
+    <style>
+        .areluna-gradient {
+            background: linear-gradient(135deg, #1e40af 0%, #f59e0b 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+        }
+        .field-error {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
+        }
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .success-message {
+            color: #10b981;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .type-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .type-card {
+            border: 2px solid #e5e7eb;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        .type-card:hover {
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .type-card.selected {
+            border-color: #3b82f6;
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        }
+        .type-card i {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+        .mobile-form, .sim-form {
+            display: none;
+        }
+        .mobile-form.active, .sim-form.active {
+            display: block;
+        }
+        
+        /* Mobile Optimizations */
+        @media (max-width: 768px) {
+            .type-selector {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.75rem;
+            }
+            .type-card {
+                padding: 1rem;
+            }
+            .type-card i {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-900 via-blue-800 to-amber-600 min-h-screen">
+    <!-- AreLuna Header -->
+    <header class="areluna-header">
+        <div class="container">
+            <div class="flex justify-between items-center">
+                <div class="areluna-logo">
+                    <i class="fas fa-qrcode mr-2"></i>
+                    AreLuna QR Generator
+                </div>
+                <nav class="flex items-center space-x-4">
+                    <a href="/" class="text-gray-600 hover:text-blue-600 transition-colors">
+                        <i class="fas fa-home mr-1"></i>
+                        Início
+                    </a>
+                    <a href="/data-view.html" class="text-gray-600 hover:text-blue-600 transition-colors">
+                        <i class="fas fa-database mr-1"></i>
+                        Dados
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 md:p-6">
+        <!-- Seletor de Tipo de Item -->
+        <div class="card rounded-2xl p-4 md:p-6 shadow-xl mb-6 animate-fade-in">
+            <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 text-center">
+                <i class="fas fa-mobile-alt text-blue-600 mr-3"></i>
+                QR Code - Telemóveis & Cartões SIM
+            </h2>
+            
+            <div class="type-selector">
+                <div class="type-card" onclick="selectItemType('vehicles')">
+                    <i class="fas fa-car text-green-600"></i>
+                    <h3 class="font-bold text-gray-800">Veículos</h3>
+                    <p class="text-sm text-gray-600 mt-2">Carros, motas, camiões</p>
+                </div>
+                
+                <div class="type-card" onclick="selectItemType('computers')">
+                    <i class="fas fa-laptop text-blue-600"></i>
+                    <h3 class="font-bold text-gray-800">Computadores</h3>
+                    <p class="text-sm text-gray-600 mt-2">PCs, portáteis, tablets</p>
+                </div>
+                
+                <div class="type-card selected" onclick="selectItemType('mobile')">
+                    <i class="fas fa-mobile-alt text-purple-600"></i>
+                    <h3 class="font-bold text-gray-800">Telemóveis & SIM</h3>
+                    <p class="text-sm text-gray-600 mt-2">Smartphones, cartões SIM</p>
+                </div>
+                
+                <div class="type-card" onclick="selectItemType('general')">
+                    <i class="fas fa-boxes text-gray-600"></i>
+                    <h3 class="font-bold text-gray-800">Geral</h3>
+                    <p class="text-sm text-gray-600 mt-2">Outros equipamentos</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-4 md:gap-6">
+            <!-- Formulário Principal -->
+            <div class="card rounded-2xl p-4 md:p-6 shadow-xl">
+                <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 md:mb-6 flex items-center">
+                    <i class="fas fa-edit text-blue-600 mr-3"></i>
+                    <span id="form-title">Dados do Telemóvel/SIM</span>
+                </h2>
+                
+                <!-- Formulário para Telemóveis -->
+                <form id="mobile-form" class="mobile-form active space-y-4">
+                    <!-- Tipo de Item Mobile -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Item</label>
+                        <select id="mobile-type" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="toggleMobileSimForm(); updatePreview()">
+                            <option value="">Selecione o tipo</option>
+                            <option value="smartphone">Smartphone</option>
+                            <option value="tablet">Tablet</option>
+                            <option value="sim-card">Cartão SIM</option>
+                            <option value="mobile-accessory">Acessório Mobile</option>
+                        </select>
+                    </div>
+
+                    <!-- Campos Comuns -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Nome/Modelo</label>
+                        <input type="text" id="item-name" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="Ex: iPhone 14 Pro, Samsung Galaxy S23"
+                               oninput="updatePreview()">
+                    </div>
+
+                    <!-- Empresa -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Empresa</label>
+                        <select id="item-company" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updatePreview()">
+                            <option value="">Selecione a empresa</option>
+                            <option value="Instituto AreLuna">Instituto AreLuna</option>
+                            <option value="Pinklegion">Pinklegion</option>
+                            <option value="ProStoral">ProStoral</option>
+                            <option value="Papagaio Fotogénico">Papagaio Fotogénico</option>
+                            <option value="Nuvens Autóctones">Nuvens Autóctones</option>
+                            <option value="Vespasian Ventures">Vespasian Ventures (Holding)</option>
+                        </select>
+                        <div id="item-company-error" class="error-message hidden"></div>
+                    </div>
+
+                    <!-- Campos específicos para Smartphone/Tablet -->
+                    <div id="device-fields" class="space-y-4">
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Marca</label>
+                                <select id="device-brand" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updatePreview()">
+                                    <option value="">Selecione a marca</option>
+                                    <option value="Apple">Apple</option>
+                                    <option value="Samsung">Samsung</option>
+                                    <option value="Huawei">Huawei</option>
+                                    <option value="Xiaomi">Xiaomi</option>
+                                    <option value="OnePlus">OnePlus</option>
+                                    <option value="Google">Google</option>
+                                    <option value="Sony">Sony</option>
+                                    <option value="Oppo">Oppo</option>
+                                    <option value="Vivo">Vivo</option>
+                                    <option value="Outro">Outro</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">IMEI</label>
+                                <input type="text" id="device-imei" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: 123456789012345"
+                                       maxlength="15"
+                                       oninput="updatePreview()">
+                            </div>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Número de Série</label>
+                                <input type="text" id="device-serial" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: ABC123DEF456"
+                                       oninput="updatePreview()">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Cor</label>
+                                <input type="text" id="device-color" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: Preto, Branco, Azul"
+                                       oninput="updatePreview()">
+                            </div>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Capacidade</label>
+                                <select id="device-storage" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updatePreview()">
+                                    <option value="">Selecione a capacidade</option>
+                                    <option value="32GB">32GB</option>
+                                    <option value="64GB">64GB</option>
+                                    <option value="128GB">128GB</option>
+                                    <option value="256GB">256GB</option>
+                                    <option value="512GB">512GB</option>
+                                    <option value="1TB">1TB</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Sistema Operativo</label>
+                                <select id="device-os" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updatePreview()">
+                                    <option value="">Selecione o SO</option>
+                                    <option value="iOS">iOS</option>
+                                    <option value="Android">Android</option>
+                                    <option value="HarmonyOS">HarmonyOS</option>
+                                    <option value="Outro">Outro</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Campos específicos para Cartão SIM -->
+                    <div id="sim-fields" class="space-y-4 hidden">
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Operadora</label>
+                                <select id="sim-operator" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updatePreview()">
+                                    <option value="">Selecione a operadora</option>
+                                    <option value="MEO">MEO</option>
+                                    <option value="Vodafone">Vodafone</option>
+                                    <option value="NOS">NOS</option>
+                                    <option value="NOWO">NOWO</option>
+                                    <option value="Lycamobile">Lycamobile</option>
+                                    <option value="Outro">Outro</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Número de Telefone</label>
+                                <input type="tel" id="sim-number" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: +351 912 345 678"
+                                       oninput="updatePreview()">
+                            </div>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">ICCID</label>
+                                <input type="text" id="sim-iccid" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: 89351234567890123456"
+                                       maxlength="20"
+                                       oninput="updatePreview()">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">PIN</label>
+                                <input type="password" id="sim-pin" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: 1234"
+                                       maxlength="8"
+                                       oninput="updatePreview()">
+                            </div>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">PUK</label>
+                                <input type="password" id="sim-puk" 
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: 12345678"
+                                       maxlength="8"
+                                       oninput="updatePreview()">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Plano</label>
+                                <select id="sim-plan" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updatePreview()">
+                                    <option value="">Selecione o plano</option>
+                                    <option value="Pré-pago">Pré-pago</option>
+                                    <option value="Pós-pago">Pós-pago</option>
+                                    <option value="Empresarial">Empresarial</option>
+                                    <option value="Dados">Apenas Dados</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Campos Comuns Finais -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Localização</label>
+                        <input type="text" id="item-location"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="Ex: Sala 101, Andar 2"
+                               oninput="updatePreview()">
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                            <select id="item-status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updatePreview()">
+                                <option value="active">Ativo</option>
+                                <option value="maintenance">Manutenção</option>
+                                <option value="inactive">Inativo</option>
+                                <option value="lost">Perdido</option>
+                                <option value="stolen">Roubado</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Valor (€)</label>
+                            <input type="number" id="item-value" step="0.01" min="0"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                   placeholder="Ex: 899.00"
+                                   oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Utilizador Atribuído</label>
+                        <input type="text" id="item-user" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="Ex: João Silva"
+                               oninput="updatePreview()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Observações</label>
+                        <textarea id="item-notes" rows="3"
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                  placeholder="Observações adicionais sobre o item..."
+                                  oninput="updatePreview()"></textarea>
+                    </div>
+                    
+                    <div class="pt-4">
+                        <button type="submit" id="generate-btn" class="w-full btn-primary text-white py-3 px-4 rounded-lg hover:opacity-90 transition-opacity font-semibold">
+                            <i class="fas fa-qrcode mr-2"></i>
+                            Gerar QR Code
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Preview e Download -->
+            <div class="card rounded-2xl p-4 md:p-6 shadow-xl">
+                <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 md:mb-6 flex items-center">
+                    <i class="fas fa-eye text-green-600 mr-3"></i>
+                    Preview do QR Code
+                </h2>
+                
+                <!-- Preview dos Dados -->
+                <div id="data-preview" class="bg-gradient-to-r from-blue-50 to-purple-50 border-2 border-blue-200 rounded-lg p-4 mb-4 hidden">
+                    <h3 class="font-semibold text-gray-800 mb-2 flex items-center">
+                        <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+                        Preview dos Dados
+                    </h3>
+                    <div id="preview-details" class="text-sm text-gray-600 space-y-1"></div>
+                </div>
+                
+                <!-- QR Code Display -->
+                <div id="qrcode-container" class="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg mb-6">
+                    <div class="text-center text-gray-500 p-8">
+                        <i class="fas fa-qrcode text-4xl mb-2"></i>
+                        <p>Clique em "Gerar QR Code" para criar o código</p>
+                    </div>
+                </div>
+                
+                <!-- URL do Item -->
+                <div id="item-url" class="bg-green-50 rounded-lg p-4 mb-4 hidden">
+                    <h3 class="font-semibold text-gray-800 mb-2 flex items-center">
+                        <i class="fas fa-link text-green-600 mr-2"></i>
+                        URL do Item
+                    </h3>
+                    <div class="flex items-center space-x-2">
+                        <input type="text" id="item-url-input" readonly 
+                               class="flex-1 px-3 py-2 bg-white border border-gray-300 rounded text-sm">
+                        <button onclick="copyURL()" class="btn-success text-white px-3 py-2 rounded text-sm">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Botões de Ação -->
+                <div id="action-buttons" class="space-y-3 hidden">
+                    <button onclick="downloadQRCode()" class="w-full btn-secondary text-white py-2 px-4 rounded-lg hover:opacity-90 transition-opacity">
+                        <i class="fas fa-download mr-2"></i>
+                        Baixar QR Code (PNG)
+                    </button>
+                    
+                    <button onclick="saveQRCode()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-save mr-2"></i>
+                        Salvar no Banco de Dados
+                    </button>
+                    
+                    <button onclick="printQRCode()" class="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-print mr-2"></i>
+                        Imprimir Etiqueta
+                    </button>
+                    
+                    <button onclick="generateNew()" class="w-full bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-plus mr-2"></i>
+                        Gerar Novo QR Code
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instruções -->
+        <div class="card rounded-2xl p-4 md:p-6 shadow-xl mt-6">
+            <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-info-circle text-blue-600 mr-3"></i>
+                Como Usar - Telemóveis e Cartões SIM
+            </h2>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 text-sm text-gray-600">
+                <div class="text-center">
+                    <div class="bg-blue-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-list text-blue-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">1. Selecionar Tipo</h3>
+                    <p>Escolha entre Smartphone, Tablet ou Cartão SIM para campos específicos.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-green-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-edit text-green-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">2. Preencher Dados</h3>
+                    <p>Complete as informações específicas como IMEI, ICCID, operadora, etc.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-amber-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-qrcode text-amber-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">3. Gerar QR Code</h3>
+                    <p>O QR Code é gerado com URL única contendo todas as informações técnicas.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-purple-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-mobile-alt text-purple-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">4. Gestão Mobile</h3>
+                    <p>Acesso rápido a IMEI, operadora, PIN/PUK e histórico de utilização.</p>
+                </div>
+            </div>
+            
+            <div class="mt-6 p-4 bg-purple-50 rounded-lg">
+                <h4 class="font-semibold text-gray-800 mb-2">Informações Específicas Capturadas:</h4>
+                <div class="grid md:grid-cols-2 gap-4 text-sm text-gray-600">
+                    <div>
+                        <h5 class="font-medium text-gray-700 mb-1">Telemóveis/Tablets:</h5>
+                        <ul class="space-y-1">
+                            <li>• <strong>IMEI:</strong> Identificação única do dispositivo</li>
+                            <li>• <strong>Número de Série:</strong> Série do fabricante</li>
+                            <li>• <strong>Marca e Modelo:</strong> Especificações técnicas</li>
+                            <li>• <strong>Capacidade:</strong> Armazenamento interno</li>
+                            <li>• <strong>Sistema Operativo:</strong> iOS, Android, etc.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h5 class="font-medium text-gray-700 mb-1">Cartões SIM:</h5>
+                        <ul class="space-y-1">
+                            <li>• <strong>ICCID:</strong> Identificação única do SIM</li>
+                            <li>• <strong>Operadora:</strong> MEO, Vodafone, NOS, etc.</li>
+                            <li>• <strong>Número:</strong> Número de telefone associado</li>
+                            <li>• <strong>PIN/PUK:</strong> Códigos de segurança</li>
+                            <li>• <strong>Tipo de Plano:</strong> Pré/pós-pago, empresarial</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="glass-effect text-white text-center p-4 mt-8">
+        <p>&copy; 2024 Grupo AreLuna - Gerador QR Code Especializado</p>
+        <p class="text-sm opacity-80">Sistema de Inventário - Telemóveis e Cartões SIM</p>
+    </footer>
+
+    <script>
+        let currentQRData = null;
+        let currentCanvas = null;
+        let selectedItemType = 'mobile';
+
+        // Seleção de tipo de item
+        function selectItemType(type) {
+            // Remove seleção anterior
+            document.querySelectorAll('.type-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            // Adiciona seleção atual
+            event.target.closest('.type-card').classList.add('selected');
+            selectedItemType = type;
+            
+            // Redireciona para outras páginas se necessário
+            if (type !== 'mobile') {
+                switch(type) {
+                    case 'vehicles':
+                        showToast('Redirecionando para módulo de veículos...', 'info');
+                        setTimeout(() => {
+                            window.location.href = 'qr-generator-enhanced.html';
+                        }, 1500);
+                        break;
+                    case 'computers':
+                        showToast('Redirecionando para módulo de computadores...', 'info');
+                        setTimeout(() => {
+                            window.location.href = 'qr-generator-enhanced.html';
+                        }, 1500);
+                        break;
+                    case 'general':
+                        showToast('Redirecionando para gerador geral...', 'info');
+                        setTimeout(() => {
+                            window.location.href = 'qr-generator-enhanced.html';
+                        }, 1500);
+                        break;
+                }
+            }
+        }
+
+        // Alternar entre formulários de dispositivo e SIM
+        function toggleMobileSimForm() {
+            const mobileType = document.getElementById('mobile-type').value;
+            const deviceFields = document.getElementById('device-fields');
+            const simFields = document.getElementById('sim-fields');
+            
+            if (mobileType === 'sim-card') {
+                deviceFields.classList.add('hidden');
+                simFields.classList.remove('hidden');
+                document.getElementById('form-title').textContent = 'Dados do Cartão SIM';
+            } else {
+                deviceFields.classList.remove('hidden');
+                simFields.classList.add('hidden');
+                document.getElementById('form-title').textContent = 'Dados do Telemóvel/Tablet';
+            }
+            
+            updateGenerateButton();
+        }
+
+        // Validação de campos (simplificada - sem campos obrigatórios)
+        function validateField(field) {
+            // Remover todas as validações obrigatórias
+            field.classList.remove('field-error');
+            const errorElement = document.getElementById(field.id + '-error');
+            if (errorElement) {
+                errorElement.classList.add('hidden');
+            }
+            
+            updateGenerateButton();
+            return true;
+        }
+
+        // Atualizar botão de gerar
+        function updateGenerateButton() {
+            // Remover validação de campos obrigatórios - permitir gerar QR a qualquer momento
+            const generateBtn = document.getElementById('generate-btn');
+            generateBtn.disabled = false;
+            generateBtn.classList.remove('opacity-50');
+        }
+
+        // Preview em tempo real
+        function updatePreview() {
+            const mobileType = document.getElementById('mobile-type').value;
+            const name = document.getElementById('item-name').value.trim();
+            const company = document.getElementById('item-company').value;
+            const location = document.getElementById('item-location').value.trim();
+            
+            if (name && company && location && mobileType) {
+                const previewContainer = document.getElementById('data-preview');
+                const previewDetails = document.getElementById('preview-details');
+                
+                let previewHTML = `
+                    <div><strong>Tipo:</strong> ${getTypeLabel(mobileType)}</div>
+                    <div><strong>Nome/Modelo:</strong> ${name}</div>
+                    <div><strong>Empresa:</strong> ${company}</div>
+                    <div><strong>Localização:</strong> ${location}</div>
+                `;
+
+                // Adicionar campos específicos baseado no tipo
+                if (mobileType === 'sim-card') {
+                    const operator = document.getElementById('sim-operator').value;
+                    const number = document.getElementById('sim-number').value;
+                    const iccid = document.getElementById('sim-iccid').value;
+                    
+                    if (operator) previewHTML += `<div><strong>Operadora:</strong> ${operator}</div>`;
+                    if (number) previewHTML += `<div><strong>Número:</strong> ${number}</div>`;
+                    if (iccid) previewHTML += `<div><strong>ICCID:</strong> ${iccid}</div>`;
+                } else {
+                    const brand = document.getElementById('device-brand').value;
+                    const imei = document.getElementById('device-imei').value;
+                    const serial = document.getElementById('device-serial').value;
+                    const storage = document.getElementById('device-storage').value;
+                    
+                    if (brand) previewHTML += `<div><strong>Marca:</strong> ${brand}</div>`;
+                    if (imei) previewHTML += `<div><strong>IMEI:</strong> ${imei}</div>`;
+                    if (serial) previewHTML += `<div><strong>Série:</strong> ${serial}</div>`;
+                    if (storage) previewHTML += `<div><strong>Capacidade:</strong> ${storage}</div>`;
+                }
+
+                const status = document.getElementById('item-status').value;
+                const value = document.getElementById('item-value').value;
+                const user = document.getElementById('item-user').value;
+
+                const statusText = {
+                    'active': 'Ativo',
+                    'maintenance': 'Manutenção',
+                    'inactive': 'Inativo',
+                    'lost': 'Perdido',
+                    'stolen': 'Roubado'
+                };
+
+                previewHTML += `<div><strong>Status:</strong> ${statusText[status]}</div>`;
+                if (value) previewHTML += `<div><strong>Valor:</strong> €${parseFloat(value).toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</div>`;
+                if (user) previewHTML += `<div><strong>Utilizador:</strong> ${user}</div>`;
+                
+                previewDetails.innerHTML = previewHTML;
+                previewContainer.classList.remove('hidden');
+            } else {
+                document.getElementById('data-preview').classList.add('hidden');
+            }
+        }
+
+        function getTypeLabel(type) {
+            const labels = {
+                'smartphone': 'Smartphone',
+                'tablet': 'Tablet',
+                'sim-card': 'Cartão SIM',
+                'mobile-accessory': 'Acessório Mobile'
+            };
+            return labels[type] || type;
+        }
+
+        // Gerar dados estruturados para o QR Code
+        function generateQRData() {
+            const itemId = uuidv4();
+            const mobileType = document.getElementById('mobile-type').value;
+            
+            const baseData = {
+                id: itemId,
+                type: mobileType,
+                name: document.getElementById('item-name').value,
+                company: document.getElementById('item-company').value,
+                location: document.getElementById('item-location').value,
+                status: document.getElementById('item-status').value,
+                value: parseFloat(document.getElementById('item-value').value) || 0,
+                user: document.getElementById('item-user').value,
+                notes: document.getElementById('item-notes').value,
+                url: `${window.location.origin}/mobile/${itemId}`,
+                timestamp: new Date().toISOString()
+            };
+
+            // Adicionar campos específicos
+            if (mobileType === 'sim-card') {
+                baseData.simData = {
+                    operator: document.getElementById('sim-operator').value,
+                    number: document.getElementById('sim-number').value,
+                    iccid: document.getElementById('sim-iccid').value,
+                    pin: document.getElementById('sim-pin').value,
+                    puk: document.getElementById('sim-puk').value,
+                    plan: document.getElementById('sim-plan').value
+                };
+            } else {
+                baseData.deviceData = {
+                    brand: document.getElementById('device-brand').value,
+                    imei: document.getElementById('device-imei').value,
+                    serial: document.getElementById('device-serial').value,
+                    color: document.getElementById('device-color').value,
+                    storage: document.getElementById('device-storage').value,
+                    os: document.getElementById('device-os').value
+                };
+            }
+            
+            return baseData;
+        }
+
+        // Gerar QR Code
+        function generateQRCode() {
+            try {
+                console.log('🔍 Gerando QR code...');
+                
+                // Validação de campos obrigatórios
+                const itemName = document.getElementById('item-name')?.value?.trim();
+                const itemCompany = document.getElementById('item-company')?.value?.trim();
+                
+                if (!itemName || itemName === '') {
+                    showToast('Por favor, insira o nome do item', 'error');
+                    return;
+                }
+                
+                if (!itemCompany || itemCompany === '') {
+                    showToast('Por favor, selecione a empresa', 'error');
+                    return;
+                }
+                
+                const qrData = generateQRData();
+                currentQRData = qrData;
+                
+                // Extrair URL
+                const url = qrData.url;
+                
+                if (!url || typeof url !== 'string') {
+                    throw new Error('URL inválida');
+                }
+                
+                console.log('🔗 URL:', url);
+                
+                // Verificar container
+                const container = document.getElementById('qrcode-container');
+                if (!container) {
+                    throw new Error('Container não encontrado');
+                }
+                
+                // Gerar QR code com EasyQRCodeJS
+                // Verificar se biblioteca existe
+                if (typeof QRCode === 'undefined') {
+                    throw new Error('Biblioteca EasyQRCode não está carregada');
+                }
+                
+                // Limpar container
+                container.innerHTML = '';
+                
+                // Usar EasyQRCodeJS
+                const qrCodeInstance = new QRCode(container, {
+                    text: url,
+                    width: 256,
+                    height: 256,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M,
+                    dotScale: 1
+                });
+                
+                console.log('✅ QR code gerado com sucesso!');
+                
+                // Mostrar URL do item
+                displayItemURL(url);
+                
+                // Mostrar botões de ação
+                document.getElementById('action-buttons').classList.remove('hidden');
+                
+                showToast('QR Code gerado com sucesso!', 'success');
+                
+            } catch (error) {
+                console.error('❌ Erro ao gerar QR code:', error);
+                
+                const container = document.getElementById('qrcode-container');
+                if (container) {
+                    container.innerHTML = `
+                        <div class="text-center text-red-500 p-8">
+                            <i class="fas fa-exclamation-triangle text-4xl mb-2"></i>
+                            <p>Erro ao gerar QR Code</p>
+                            <p class="text-sm mt-2">${error.message}</p>
+                        </div>
+                    `;
+                }
+                showToast('Erro ao gerar QR code: ' + error.message, 'error');
+            }
+        }
+
+        // Exibir URL do item
+        function displayItemURL(url) {
+            const urlContainer = document.getElementById('item-url');
+            const urlInput = document.getElementById('item-url-input');
+            
+            urlInput.value = url;
+            urlContainer.classList.remove('hidden');
+        }
+
+        // Copiar URL
+        function copyURL() {
+            const urlInput = document.getElementById('item-url-input');
+            urlInput.select();
+            document.execCommand('copy');
+            showToast('URL copiada para a área de transferência!', 'success');
+        }
+
+        // Baixar QR Code
+        function downloadQRCode() {
+            if (!currentCanvas || !currentQRData) return;
+            
+            const link = document.createElement('a');
+            const safeId = currentQRData.id ? currentQRData.id.slice(0, 8) : 'unknown';
+            const safeType = currentQRData.type || 'mobile';
+            link.download = `qr-mobile-${safeType}-${safeId}.png`;
+            link.href = currentCanvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast('QR Code baixado com sucesso!', 'success');
+        }
+
+        // Imprimir QR Code
+        function printQRCode() {
+            if (!currentCanvas) return;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                    <head>
+                        <title>Etiqueta QR Code - ${currentQRData.name}</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; text-align: center; margin: 20px; }
+                            .label { border: 2px solid #000; padding: 20px; display: inline-block; }
+                            .qr-code { margin: 10px 0; }
+                            .item-info { margin-top: 10px; font-size: 12px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="label">
+                            <h3>${currentQRData.name}</h3>
+                            <div class="qr-code">
+                                <img src="${currentCanvas.toDataURL()}" alt="QR Code">
+                            </div>
+                            <div class="item-info">
+                                <div><strong>Tipo:</strong> ${getTypeLabel(currentQRData.type)}</div>
+                                <div><strong>Empresa:</strong> ${currentQRData.company}</div>
+                                <div><strong>Localização:</strong> ${currentQRData.location}</div>
+                            </div>
+                        </div>
+                    </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        // Salvar QR Code no banco de dados
+        async function saveQRCode() {
+            if (!currentQRData) {
+                showToast('Nenhum QR Code para salvar', 'error');
+                return;
+            }
+
+            try {
+                showToast('Salvando...', 'info');
+                
+                const result = await saveQRItem(currentQRData);
+                
+                if (result) {
+                    showToast('QR Code salvo com sucesso!', 'success');
+                } else {
+                    showToast('Erro ao salvar QR Code', 'error');
+                }
+            } catch (error) {
+                console.error('Erro ao salvar:', error);
+                showToast('Erro ao salvar QR Code: ' + error.message, 'error');
+            }
+        }
+
+        // Gerar novo QR Code
+        function generateNew() {
+            document.getElementById('mobile-form').reset();
+            document.getElementById('mobile-type').value = '';
+            document.getElementById('item-status').value = 'active';
+            
+            document.getElementById('data-preview').classList.add('hidden');
+            document.getElementById('item-url').classList.add('hidden');
+            document.getElementById('action-buttons').classList.add('hidden');
+            
+            const container = document.getElementById('qrcode-container');
+            container.innerHTML = `
+                <div class="text-center text-gray-500 p-8">
+                    <i class="fas fa-qrcode text-4xl mb-2"></i>
+                    <p>Preencha os dados obrigatórios para gerar o QR Code</p>
+                </div>
+            `;
+            
+            currentQRData = null;
+            currentCanvas = null;
+            
+            toggleMobileSimForm();
+            updateGenerateButton();
+        }
+
+        // Sistema de notificações
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `bg-white border-l-4 border-${type === 'success' ? 'green' : type === 'error' ? 'red' : 'blue'}-500 p-4 rounded shadow-lg`;
+            
+            const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle';
+            toast.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${icon} text-${type === 'success' ? 'green' : type === 'error' ? 'red' : 'blue'}-500 mr-2"></i>
+                    <span class="text-gray-800">${message}</span>
+                </div>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 4000);
+        }
+
+        // Event listeners
+        document.getElementById('mobile-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            generateQRCode();
+        });
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            updateGenerateButton();
+            toggleMobileSimForm();
+        });
+
+        // Sistema de Log de Erros
+        const errorLog = [];
+        const originalConsoleError = console.error;
+        const originalConsoleWarn = console.warn;
+
+        // Interceptar erros do console
+        console.error = function(...args) {
+            const timestamp = new Date().toISOString();
+            const errorMessage = args.map(arg => 
+                typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)
+            ).join(' ');
+            
+            errorLog.push({
+                type: 'error',
+                timestamp,
+                message: errorMessage,
+                stack: new Error().stack
+            });
+            
+            updateErrorLogDisplay();
+            originalConsoleError.apply(console, args);
+        };
+
+        console.warn = function(...args) {
+            const timestamp = new Date().toISOString();
+            const warnMessage = args.map(arg => 
+                typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)
+            ).join(' ');
+            
+            errorLog.push({
+                type: 'warning',
+                timestamp,
+                message: warnMessage
+            });
+            
+            updateErrorLogDisplay();
+            originalConsoleWarn.apply(console, args);
+        };
+
+        // Interceptar erros globais
+        window.addEventListener('error', function(event) {
+            const timestamp = new Date().toISOString();
+            errorLog.push({
+                type: 'error',
+                timestamp,
+                message: `${event.message} at ${event.filename}:${event.lineno}:${event.colno}`,
+                stack: event.error ? event.error.stack : 'No stack trace available'
+            });
+            updateErrorLogDisplay();
+        });
+
+        // Interceptar erros de Promise rejeitadas
+        window.addEventListener('unhandledrejection', function(event) {
+            const timestamp = new Date().toISOString();
+            errorLog.push({
+                type: 'error',
+                timestamp,
+                message: `Unhandled Promise Rejection: ${event.reason}`,
+                stack: event.reason && event.reason.stack ? event.reason.stack : 'No stack trace available'
+            });
+            updateErrorLogDisplay();
+        });
+
+        function updateErrorLogDisplay() {
+            const logContainer = document.getElementById('error-log-content');
+            const logCount = document.getElementById('error-count');
+            
+            logCount.textContent = errorLog.length;
+            
+            if (errorLog.length > 0) {
+                document.getElementById('error-log-section').classList.remove('hidden');
+            }
+            
+            logContainer.innerHTML = errorLog.slice(-10).reverse().map(log => `
+                <div class="border-l-4 ${log.type === 'error' ? 'border-red-500 bg-red-50' : 'border-yellow-500 bg-yellow-50'} p-3 mb-2">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <div class="text-xs text-gray-500 mb-1">${new Date(log.timestamp).toLocaleString('pt-PT')}</div>
+                            <div class="text-sm font-medium ${log.type === 'error' ? 'text-red-800' : 'text-yellow-800'}">${log.type.toUpperCase()}</div>
+                            <div class="text-sm ${log.type === 'error' ? 'text-red-700' : 'text-yellow-700'} mt-1 break-words">${log.message}</div>
+                            ${log.stack ? `<details class="mt-2"><summary class="text-xs cursor-pointer ${log.type === 'error' ? 'text-red-600' : 'text-yellow-600'}">Stack Trace</summary><pre class="text-xs mt-1 ${log.type === 'error' ? 'text-red-600' : 'text-yellow-600'} whitespace-pre-wrap">${log.stack}</pre></details>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function clearErrorLog() {
+            errorLog.length = 0;
+            document.getElementById('error-log-section').classList.add('hidden');
+            updateErrorLogDisplay();
+        }
+
+        function toggleErrorLog() {
+            const content = document.getElementById('error-log-content');
+            const button = document.getElementById('toggle-log-btn');
+            
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                button.textContent = 'Ocultar Log';
+            } else {
+                content.classList.add('hidden');
+                button.textContent = 'Mostrar Log';
+            }
+        }
+    </script>
+
+    <!-- Log de Erros -->
+    <div id="error-log-section" class="hidden fixed bottom-4 right-4 w-96 max-w-full bg-white border border-gray-300 rounded-lg shadow-lg z-50">
+        <div class="bg-gray-100 px-4 py-2 rounded-t-lg border-b flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fas fa-bug text-red-500 mr-2"></i>
+                <span class="font-medium text-gray-800">Log de Erros</span>
+                <span id="error-count" class="ml-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full">0</span>
+            </div>
+            <div class="flex space-x-2">
+                <button id="toggle-log-btn" onclick="toggleErrorLog()" class="text-xs bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600">
+                    Ocultar Log
+                </button>
+                <button onclick="clearErrorLog()" class="text-xs bg-gray-500 text-white px-2 py-1 rounded hover:bg-gray-600">
+                    Limpar
+                </button>
+                <button onclick="document.getElementById('error-log-section').classList.add('hidden')" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        <div id="error-log-content" class="max-h-64 overflow-y-auto p-4">
+            <!-- Logs aparecerão aqui -->
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,74 @@
+{
+  "name": "@areluna/leitor-arquivos-saft",
+  "version": "1.0.0",
+  "description": "Leitor e processador de arquivos SAF-T para o Grupo AreLuna",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "vitest",
+    "test:coverage": "vitest --coverage",
+    "lint": "eslint src/**/*.ts",
+    "lint:fix": "eslint src/**/*.ts --fix",
+    "type-check": "tsc --noEmit"
+  },
+  "keywords": [
+    "saft",
+    "xml",
+    "fiscal",
+    "portugal",
+    "tax",
+    "audit",
+    "areluna"
+  ],
+  "author": "Grupo AreLuna",
+  "license": "MIT",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.58.0",
+    "cors": "^2.8.5",
+    "crypto": "^1.0.1",
+    "date-fns": "^2.30.0",
+    "express": "^5.1.0",
+    "fast-xml-parser": "^4.3.2",
+    "helmet": "^8.1.0",
+    "jszip": "^3.10.1",
+    "morgan": "^1.10.1",
+    "multer": "^2.0.2",
+    "node-cron": "^4.2.1",
+    "sax": "^1.4.1",
+    "uuid": "^13.0.0",
+    "winston": "^3.18.3",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/morgan": "^1.9.10",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^20.10.0",
+    "@types/node-cron": "^3.0.11",
+    "@types/sax": "^1.2.7",
+    "@types/uuid": "^10.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "@vitest/coverage-v8": "^1.0.0",
+    "eslint": "^8.54.0",
+    "nodemon": "^3.1.10",
+    "tsx": "^4.6.0",
+    "typescript": "^5.3.0",
+    "vitest": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/grupo-areluna/leitor-arquivos-saft.git"
+  },
+  "bugs": {
+    "url": "https://github.com/grupo-areluna/leitor-arquivos-saft/issues"
+  },
+  "homepage": "https://github.com/grupo-areluna/leitor-arquivos-saft#readme"
+}

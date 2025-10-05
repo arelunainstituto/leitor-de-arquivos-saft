@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador QR Code - Veículos</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="../QR-Code-Generator/public/easy.qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/uuid@9.0.0/dist/umd/uuidv4.min.js"></script>
+    <style>
+        .areluna-gradient {
+            background: linear-gradient(135deg, #1e40af 0%, #f59e0b 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+        }
+        .field-error {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
+        }
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .success-message {
+            color: #10b981;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .type-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .type-card {
+            border: 2px solid #e5e7eb;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        .type-card:hover {
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .type-card.selected {
+            border-color: #10b981;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        }
+        .type-card i {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* Mobile Optimizations */
+        @media (max-width: 768px) {
+            .type-selector {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.75rem;
+            }
+            .type-card {
+                padding: 1rem;
+            }
+            .type-card i {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-green-900 via-green-800 to-blue-600 min-h-screen">
+    <!-- Header -->
+    <header class="glass-effect text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <i class="fas fa-car text-2xl text-green-400"></i>
+                <h1 class="text-xl md:text-2xl font-bold">QR Code - Veículos</h1>
+            </div>
+            <div class="flex items-center space-x-2 md:space-x-4">
+                <button onclick="window.location.href='qr-generator-enhanced.html'" class="bg-blue-600 hover:bg-blue-700 px-3 py-2 md:px-4 rounded-lg transition-colors text-sm md:text-base">
+                    <i class="fas fa-arrow-left mr-1 md:mr-2"></i><span class="hidden sm:inline">Geral</span>
+                </button>
+                <button onclick="window.location.href='../index.html'" class="bg-amber-500 hover:bg-amber-600 px-3 py-2 md:px-4 rounded-lg transition-colors text-sm md:text-base">
+                    <i class="fas fa-home mr-1 md:mr-2"></i><span class="hidden sm:inline">Portal</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 md:p-6">
+        <!-- Seletor de Tipo de Item -->
+        <div class="card rounded-2xl p-4 md:p-6 shadow-xl mb-6">
+            <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 text-center">
+                <i class="fas fa-list-ul text-green-600 mr-3"></i>
+                Selecione o Tipo de Item
+            </h2>
+            
+            <div class="type-selector">
+                <div class="type-card selected" onclick="selectItemType('vehicles')">
+                    <i class="fas fa-car text-green-600"></i>
+                    <h3 class="font-bold text-gray-800">Veículos</h3>
+                    <p class="text-sm text-gray-600 mt-2">Carros, motas, camiões</p>
+                </div>
+                
+                <div class="type-card" onclick="selectItemType('computers')">
+                    <i class="fas fa-laptop text-blue-600"></i>
+                    <h3 class="font-bold text-gray-800">Computadores</h3>
+                    <p class="text-sm text-gray-600 mt-2">PCs, portáteis, tablets</p>
+                </div>
+                
+                <div class="type-card" onclick="selectItemType('mobile')">
+                    <i class="fas fa-mobile-alt text-purple-600"></i>
+                    <h3 class="font-bold text-gray-800">Telemóveis & SIM</h3>
+                    <p class="text-sm text-gray-600 mt-2">Smartphones, cartões SIM</p>
+                </div>
+                
+                <div class="type-card" onclick="selectItemType('general')">
+                    <i class="fas fa-boxes text-gray-600"></i>
+                    <h3 class="font-bold text-gray-800">Geral</h3>
+                    <p class="text-sm text-gray-600 mt-2">Outros equipamentos</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-4 md:gap-6">
+            <!-- Formulário Principal -->
+            <div class="card rounded-2xl p-4 md:p-6 shadow-xl">
+                <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 md:mb-6 flex items-center">
+                    <i class="fas fa-edit text-green-600 mr-3"></i>
+                    Dados do Veículo
+                </h2>
+                
+                <form id="vehicle-form" class="space-y-4">
+                    <!-- Tipo de Veículo -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Veículo *</label>
+                        <select id="vehicle-type" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" onchange="validateField(this); updatePreview()">
+                            <option value="">Selecione o tipo</option>
+                            <option value="carro">Carro</option>
+                            <option value="mota">Mota/Scooter</option>
+                            <option value="camiao">Camião</option>
+                            <option value="carrinha">Carrinha</option>
+                            <option value="autocarro">Autocarro</option>
+                            <option value="tractor">Tractor</option>
+                            <option value="outro">Outro</option>
+                        </select>
+                        <div id="vehicle-type-error" class="error-message hidden"></div>
+                    </div>
+
+                    <!-- Marca e Modelo -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Marca *</label>
+                            <select id="vehicle-brand" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" onchange="validateField(this); updatePreview()">
+                                <option value="">Selecione a marca</option>
+                                <option value="Audi">Audi</option>
+                                <option value="BMW">BMW</option>
+                                <option value="Citroën">Citroën</option>
+                                <option value="Fiat">Fiat</option>
+                                <option value="Ford">Ford</option>
+                                <option value="Honda">Honda</option>
+                                <option value="Hyundai">Hyundai</option>
+                                <option value="Kia">Kia</option>
+                                <option value="Mercedes-Benz">Mercedes-Benz</option>
+                                <option value="Nissan">Nissan</option>
+                                <option value="Opel">Opel</option>
+                                <option value="Peugeot">Peugeot</option>
+                                <option value="Renault">Renault</option>
+                                <option value="SEAT">SEAT</option>
+                                <option value="Skoda">Skoda</option>
+                                <option value="Toyota">Toyota</option>
+                                <option value="Volkswagen">Volkswagen</option>
+                                <option value="Volvo">Volvo</option>
+                                <option value="Outro">Outro</option>
+                            </select>
+                            <div id="vehicle-brand-error" class="error-message hidden"></div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Modelo *</label>
+                            <input type="text" id="vehicle-model" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   placeholder="Ex: Golf, Civic, 308"
+                                   oninput="validateField(this); updatePreview()">
+                            <div id="vehicle-model-error" class="error-message hidden"></div>
+                        </div>
+                    </div>
+
+                    <!-- Empresa -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Empresa *</label>
+                        <select id="item-company" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" onchange="validateField(this); updatePreview()">
+                            <option value="">Selecione a empresa</option>
+                            <option value="Instituto AreLuna">Instituto AreLuna</option>
+                            <option value="Pinklegion">Pinklegion</option>
+                            <option value="ProStoral">ProStoral</option>
+                            <option value="Papagaio Fotogénico">Papagaio Fotogénico</option>
+                            <option value="Nuvens Autóctones">Nuvens Autóctones</option>
+                            <option value="Vespasian Ventures">Vespasian Ventures (Holding)</option>
+                        </select>
+                        <div id="item-company-error" class="error-message hidden"></div>
+                    </div>
+
+                    <!-- Matrícula e VIN -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Matrícula *</label>
+                            <input type="text" id="vehicle-plate" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   placeholder="Ex: 12-AB-34"
+                                   style="text-transform: uppercase"
+                                   oninput="validateField(this); updatePreview()">
+                            <div id="vehicle-plate-error" class="error-message hidden"></div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Número do Chassis (VIN)</label>
+                            <input type="text" id="vehicle-vin"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   placeholder="Ex: WVWZZZ1JZ3W386752"
+                                   maxlength="17"
+                                   style="text-transform: uppercase"
+                                   oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- Ano e Cor -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Ano de Fabrico</label>
+                            <input type="number" id="vehicle-year"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   placeholder="Ex: 2020"
+                                   min="1900"
+                                   max="2030"
+                                   oninput="updatePreview()">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Cor</label>
+                            <select id="vehicle-color" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" onchange="updatePreview()">
+                                <option value="">Selecione a cor</option>
+                                <option value="Branco">Branco</option>
+                                <option value="Preto">Preto</option>
+                                <option value="Cinzento">Cinzento</option>
+                                <option value="Prata">Prata</option>
+                                <option value="Azul">Azul</option>
+                                <option value="Vermelho">Vermelho</option>
+                                <option value="Verde">Verde</option>
+                                <option value="Amarelo">Amarelo</option>
+                                <option value="Castanho">Castanho</option>
+                                <option value="Outro">Outro</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Combustível e Cilindrada -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Combustível</label>
+                            <select id="vehicle-fuel" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" onchange="updatePreview()">
+                                <option value="">Selecione o combustível</option>
+                                <option value="Gasolina">Gasolina</option>
+                                <option value="Gasóleo">Gasóleo</option>
+                                <option value="Híbrido">Híbrido</option>
+                                <option value="Eléctrico">Eléctrico</option>
+                                <option value="GPL">GPL</option>
+                                <option value="GNV">GNV</option>
+                                <option value="Outro">Outro</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Cilindrada (cc)</label>
+                            <input type="number" id="vehicle-engine"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   placeholder="Ex: 1600"
+                                   min="50"
+                                   max="10000"
+                                   oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- Quilometragem e Potência -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Quilometragem (km)</label>
+                            <input type="number" id="vehicle-mileage"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   placeholder="Ex: 50000"
+                                   min="0"
+                                   oninput="updatePreview()">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Potência (CV)</label>
+                            <input type="number" id="vehicle-power"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   placeholder="Ex: 110"
+                                   min="1"
+                                   max="2000"
+                                   oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- Seguro e Inspeção -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Seguradora</label>
+                            <input type="text" id="vehicle-insurance"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   placeholder="Ex: Fidelidade, Zurich"
+                                   oninput="updatePreview()">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Próxima Inspeção</label>
+                            <input type="date" id="vehicle-inspection"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- Localização e Status -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Localização *</label>
+                            <input type="text" id="item-location" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   placeholder="Ex: Garagem A, Lugar 15"
+                                   oninput="validateField(this); updatePreview()">
+                            <div id="item-location-error" class="error-message hidden"></div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                            <select id="item-status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" onchange="updatePreview()">
+                                <option value="active">Ativo</option>
+                                <option value="maintenance">Manutenção</option>
+                                <option value="inactive">Inativo</option>
+                                <option value="accident">Acidente</option>
+                                <option value="sold">Vendido</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Valor e Condutor -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Valor (€)</label>
+                            <input type="number" id="item-value" step="0.01" min="0"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   placeholder="Ex: 15000.00"
+                                   oninput="updatePreview()">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Condutor Habitual</label>
+                            <input type="text" id="vehicle-driver"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                   placeholder="Ex: João Silva"
+                                   oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- Observações -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Observações</label>
+                        <textarea id="item-notes" rows="3"
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                  placeholder="Observações sobre o veículo, manutenções, etc..."
+                                  oninput="updatePreview()"></textarea>
+                    </div>
+                    
+                    <div class="pt-4">
+                        <button type="submit" id="generate-btn" class="w-full btn-primary text-white py-3 px-4 rounded-lg hover:opacity-90 transition-opacity font-semibold" disabled>
+                            <i class="fas fa-qrcode mr-2"></i>
+                            Gerar QR Code
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Preview e Download -->
+            <div class="card rounded-2xl p-4 md:p-6 shadow-xl">
+                <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 md:mb-6 flex items-center">
+                    <i class="fas fa-eye text-green-600 mr-3"></i>
+                    Preview do QR Code
+                </h2>
+                
+                <!-- Preview dos Dados -->
+                <div id="data-preview" class="bg-gradient-to-r from-green-50 to-blue-50 border-2 border-green-200 rounded-lg p-4 mb-4 hidden">
+                    <h3 class="font-semibold text-gray-800 mb-2 flex items-center">
+                        <i class="fas fa-info-circle text-green-500 mr-2"></i>
+                        Preview dos Dados
+                    </h3>
+                    <div id="preview-details" class="text-sm text-gray-600 space-y-1"></div>
+                </div>
+                
+                <!-- QR Code Display -->
+                <div id="qrcode-container" class="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg mb-6">
+                    <div class="text-center text-gray-500 p-8">
+                        <i class="fas fa-qrcode text-4xl mb-2"></i>
+                        <p>Preencha os dados obrigatórios para gerar o QR Code</p>
+                    </div>
+                </div>
+                
+                <!-- URL do Item -->
+                <div id="item-url" class="bg-green-50 rounded-lg p-4 mb-4 hidden">
+                    <h3 class="font-semibold text-gray-800 mb-2 flex items-center">
+                        <i class="fas fa-link text-green-600 mr-2"></i>
+                        URL do Veículo
+                    </h3>
+                    <div class="flex items-center space-x-2">
+                        <input type="text" id="item-url-input" readonly 
+                               class="flex-1 px-3 py-2 bg-white border border-gray-300 rounded text-sm">
+                        <button onclick="copyURL()" class="btn-success text-white px-3 py-2 rounded text-sm">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Botões de Ação -->
+                <div id="action-buttons" class="space-y-3 hidden">
+                    <button onclick="downloadQRCode()" class="w-full btn-secondary text-white py-2 px-4 rounded-lg hover:opacity-90 transition-opacity">
+                        <i class="fas fa-download mr-2"></i>
+                        Baixar QR Code (PNG)
+                    </button>
+                    
+                    <button onclick="printQRCode()" class="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-print mr-2"></i>
+                        Imprimir Etiqueta
+                    </button>
+                    
+                    <button onclick="generateNew()" class="w-full bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-plus mr-2"></i>
+                        Gerar Novo QR Code
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instruções -->
+        <div class="card rounded-2xl p-4 md:p-6 shadow-xl mt-6">
+            <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-info-circle text-green-600 mr-3"></i>
+                Como Usar - Gestão de Veículos
+            </h2>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 text-sm text-gray-600">
+                <div class="text-center">
+                    <div class="bg-green-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-car text-green-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">1. Tipo de Veículo</h3>
+                    <p>Selecione entre carro, mota, camião, carrinha, etc.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-blue-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-id-card text-blue-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">2. Identificação</h3>
+                    <p>Matrícula, VIN, marca, modelo e ano de fabrico.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-amber-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-cogs text-amber-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">3. Especificações</h3>
+                    <p>Combustível, cilindrada, potência e quilometragem.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-purple-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-shield-alt text-purple-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">4. Documentação</h3>
+                    <p>Seguro, inspeção e informações legais.</p>
+                </div>
+            </div>
+            
+            <div class="mt-6 p-4 bg-green-50 rounded-lg">
+                <h4 class="font-semibold text-gray-800 mb-2">Informações Específicas Capturadas:</h4>
+                <div class="grid md:grid-cols-2 gap-4 text-sm text-gray-600">
+                    <div>
+                        <h5 class="font-medium text-gray-700 mb-1">Identificação:</h5>
+                        <ul class="space-y-1">
+                            <li>• <strong>Matrícula:</strong> Identificação oficial portuguesa</li>
+                            <li>• <strong>VIN/Chassis:</strong> Número único do veículo</li>
+                            <li>• <strong>Marca e Modelo:</strong> Fabricante e versão</li>
+                            <li>• <strong>Ano:</strong> Data de fabrico</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h5 class="font-medium text-gray-700 mb-1">Especificações Técnicas:</h5>
+                        <ul class="space-y-1">
+                            <li>• <strong>Combustível:</strong> Gasolina, gasóleo, híbrido, eléctrico</li>
+                            <li>• <strong>Cilindrada:</strong> Capacidade do motor (cc)</li>
+                            <li>• <strong>Potência:</strong> Cavalos de potência (CV)</li>
+                            <li>• <strong>Quilometragem:</strong> Distância percorrida</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="glass-effect text-white text-center p-4 mt-8">
+        <p>&copy; 2024 Grupo AreLuna - Gerador QR Code Especializado</p>
+        <p class="text-sm opacity-80">Sistema de Inventário - Gestão de Veículos</p>
+    </footer>
+
+    <script>
+        let currentQRData = null;
+        let currentCanvas = null;
+        let selectedItemType = 'vehicles';
+
+        // Seleção de tipo de item
+        function selectItemType(type) {
+            // Remove seleção anterior
+            document.querySelectorAll('.type-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            // Adiciona seleção atual
+            event.target.closest('.type-card').classList.add('selected');
+            selectedItemType = type;
+            
+            // Redireciona para outras páginas se necessário
+            if (type !== 'vehicles') {
+                switch(type) {
+                    case 'mobile':
+                        showToast('Redirecionando para módulo de telemóveis...', 'info');
+                        setTimeout(() => {
+                            window.location.href = 'qr-generator-mobile.html';
+                        }, 1500);
+                        break;
+                    case 'computers':
+                        showToast('Redirecionando para módulo de computadores...', 'info');
+                        setTimeout(() => {
+                            window.location.href = 'qr-generator-computers.html';
+                        }, 1500);
+                        break;
+                    case 'general':
+                        showToast('Redirecionando para gerador geral...', 'info');
+                        setTimeout(() => {
+                            window.location.href = 'qr-generator-enhanced.html';
+                        }, 1500);
+                        break;
+                }
+            }
+        }
+
+        // Validação de campos
+        function validateField(field) {
+            const value = field.value.trim();
+            const fieldId = field.id;
+            const errorElement = document.getElementById(fieldId + '-error');
+            
+            let isValid = true;
+            let errorMessage = '';
+            
+            if (field.required && !value) {
+                isValid = false;
+                errorMessage = 'Este campo é obrigatório';
+            }
+            
+            if (isValid) {
+                field.classList.remove('field-error');
+                if (errorElement) {
+                    errorElement.classList.add('hidden');
+                }
+            } else {
+                field.classList.add('field-error');
+                if (errorElement) {
+                    errorElement.textContent = errorMessage;
+                    errorElement.classList.remove('hidden');
+                }
+            }
+            
+            updateGenerateButton();
+            return isValid;
+        }
+
+        // Atualizar botão de gerar
+        function updateGenerateButton() {
+            const requiredFields = ['vehicle-type', 'vehicle-brand', 'vehicle-model', 'item-company', 'vehicle-plate', 'item-location'];
+            const allValid = requiredFields.every(fieldId => {
+                const field = document.getElementById(fieldId);
+                return field && field.value.trim() !== '';
+            });
+            
+            const generateBtn = document.getElementById('generate-btn');
+            generateBtn.disabled = !allValid;
+            
+            if (allValid) {
+                generateBtn.classList.remove('opacity-50');
+            } else {
+                generateBtn.classList.add('opacity-50');
+            }
+        }
+
+        // Preview em tempo real
+        function updatePreview() {
+            const vehicleType = document.getElementById('vehicle-type').value;
+            const brand = document.getElementById('vehicle-brand').value;
+            const model = document.getElementById('vehicle-model').value;
+            const company = document.getElementById('item-company').value;
+            const plate = document.getElementById('vehicle-plate').value;
+            const location = document.getElementById('item-location').value;
+            
+            if (vehicleType && brand && model && company && plate && location) {
+                const previewContainer = document.getElementById('data-preview');
+                const previewDetails = document.getElementById('preview-details');
+                
+                let previewHTML = `
+                    <div><strong>Tipo:</strong> ${vehicleType}</div>
+                    <div><strong>Marca/Modelo:</strong> ${brand} ${model}</div>
+                    <div><strong>Matrícula:</strong> ${plate}</div>
+                    <div><strong>Empresa:</strong> ${company}</div>
+                    <div><strong>Localização:</strong> ${location}</div>
+                `;
+
+                // Adicionar campos opcionais
+                const year = document.getElementById('vehicle-year').value;
+                const color = document.getElementById('vehicle-color').value;
+                const fuel = document.getElementById('vehicle-fuel').value;
+                const vin = document.getElementById('vehicle-vin').value;
+                const mileage = document.getElementById('vehicle-mileage').value;
+                const status = document.getElementById('item-status').value;
+                const value = document.getElementById('item-value').value;
+                const driver = document.getElementById('vehicle-driver').value;
+
+                if (year) previewHTML += `<div><strong>Ano:</strong> ${year}</div>`;
+                if (color) previewHTML += `<div><strong>Cor:</strong> ${color}</div>`;
+                if (fuel) previewHTML += `<div><strong>Combustível:</strong> ${fuel}</div>`;
+                if (vin) previewHTML += `<div><strong>VIN:</strong> ${vin}</div>`;
+                if (mileage) previewHTML += `<div><strong>Quilometragem:</strong> ${parseInt(mileage).toLocaleString('pt-PT')} km</div>`;
+
+                const statusText = {
+                    'active': 'Ativo',
+                    'maintenance': 'Manutenção',
+                    'inactive': 'Inativo',
+                    'accident': 'Acidente',
+                    'sold': 'Vendido'
+                };
+
+                previewHTML += `<div><strong>Status:</strong> ${statusText[status]}</div>`;
+                if (value) previewHTML += `<div><strong>Valor:</strong> €${parseFloat(value).toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</div>`;
+                if (driver) previewHTML += `<div><strong>Condutor:</strong> ${driver}</div>`;
+                
+                previewDetails.innerHTML = previewHTML;
+                previewContainer.classList.remove('hidden');
+            } else {
+                document.getElementById('data-preview').classList.add('hidden');
+            }
+        }
+
+        // Gerar dados estruturados para o QR Code
+        function generateQRData() {
+            const itemId = uuidv4();
+            
+            const qrData = {
+                id: itemId,
+                type: 'vehicle',
+                vehicleType: document.getElementById('vehicle-type').value,
+                brand: document.getElementById('vehicle-brand').value,
+                model: document.getElementById('vehicle-model').value,
+                plate: document.getElementById('vehicle-plate').value,
+                company: document.getElementById('item-company').value,
+                location: document.getElementById('item-location').value,
+                status: document.getElementById('item-status').value,
+                value: parseFloat(document.getElementById('item-value').value) || 0,
+                notes: document.getElementById('item-notes').value,
+                url: `${window.location.origin}/vehicle/${itemId}`,
+                timestamp: new Date().toISOString(),
+                vehicleData: {
+                    vin: document.getElementById('vehicle-vin').value,
+                    year: document.getElementById('vehicle-year').value,
+                    color: document.getElementById('vehicle-color').value,
+                    fuel: document.getElementById('vehicle-fuel').value,
+                    engine: document.getElementById('vehicle-engine').value,
+                    mileage: document.getElementById('vehicle-mileage').value,
+                    power: document.getElementById('vehicle-power').value,
+                    insurance: document.getElementById('vehicle-insurance').value,
+                    inspection: document.getElementById('vehicle-inspection').value,
+                    driver: document.getElementById('vehicle-driver').value
+                }
+            };
+            
+            return qrData;
+        }
+
+        // Gerar QR Code
+        function generateQRCode() {
+            const qrData = generateQRData();
+            currentQRData = qrData;
+            
+            const container = document.getElementById('qrcode-container');
+            container.innerHTML = '';
+            
+            try {
+                // Verificar se a biblioteca EasyQRCode está carregada
+                if (typeof QRCode === 'undefined') {
+                    throw new Error('Biblioteca EasyQRCode não está carregada');
+                }
+
+                // Usar EasyQRCodeJS
+                const qrCodeInstance = new QRCode(container, {
+                    text: qrData.url,
+                    width: 300,
+                    height: 300,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M,
+                    dotScale: 1
+                });
+                
+                // Mostrar URL do item
+                displayItemURL(qrData.url);
+                
+                // Mostrar botões de ação
+                document.getElementById('action-buttons').classList.remove('hidden');
+                
+                showToast('QR Code gerado com sucesso!', 'success');
+                
+            } catch (error) {
+                console.error('Erro ao gerar QR Code:', error);
+                container.innerHTML = `
+                    <div class="text-center text-red-500 p-8">
+                        <i class="fas fa-exclamation-triangle text-4xl mb-2"></i>
+                        <p>Erro ao gerar QR Code</p>
+                    </div>
+                `;
+                showToast('Erro ao gerar QR Code', 'error');
+            }
+        }
+
+        // Exibir URL do item
+        function displayItemURL(url) {
+            const urlContainer = document.getElementById('item-url');
+            const urlInput = document.getElementById('item-url-input');
+            
+            urlInput.value = url;
+            urlContainer.classList.remove('hidden');
+        }
+
+        // Copiar URL
+        function copyURL() {
+            const urlInput = document.getElementById('item-url-input');
+            urlInput.select();
+            document.execCommand('copy');
+            showToast('URL copiada para a área de transferência!', 'success');
+        }
+
+        // Baixar QR Code
+        function downloadQRCode() {
+            if (!currentCanvas) return;
+            
+            const link = document.createElement('a');
+            link.download = `qr-vehicle-${currentQRData.plate}-${currentQRData.id.slice(0, 8)}.png`;
+            link.href = currentCanvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast('QR Code baixado com sucesso!', 'success');
+        }
+
+        // Imprimir QR Code
+        function printQRCode() {
+            if (!currentCanvas) return;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                    <head>
+                        <title>Etiqueta QR Code - ${currentQRData.brand} ${currentQRData.model}</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; text-align: center; margin: 20px; }
+                            .label { border: 2px solid #000; padding: 20px; display: inline-block; }
+                            .qr-code { margin: 10px 0; }
+                            .item-info { margin-top: 10px; font-size: 12px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="label">
+                            <h3>${currentQRData.brand} ${currentQRData.model}</h3>
+                            <div class="qr-code">
+                                <img src="${currentCanvas.toDataURL()}" alt="QR Code">
+                            </div>
+                            <div class="item-info">
+                                <div><strong>Matrícula:</strong> ${currentQRData.plate}</div>
+                                <div><strong>Empresa:</strong> ${currentQRData.company}</div>
+                                <div><strong>Localização:</strong> ${currentQRData.location}</div>
+                            </div>
+                        </div>
+                    </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        // Gerar novo QR Code
+        function generateNew() {
+            document.getElementById('vehicle-form').reset();
+            document.getElementById('item-status').value = 'active';
+            
+            document.getElementById('data-preview').classList.add('hidden');
+            document.getElementById('item-url').classList.add('hidden');
+            document.getElementById('action-buttons').classList.add('hidden');
+            
+            const container = document.getElementById('qrcode-container');
+            container.innerHTML = `
+                <div class="text-center text-gray-500 p-8">
+                    <i class="fas fa-qrcode text-4xl mb-2"></i>
+                    <p>Preencha os dados obrigatórios para gerar o QR Code</p>
+                </div>
+            `;
+            
+            currentQRData = null;
+            currentCanvas = null;
+            
+            updateGenerateButton();
+        }
+
+        // Sistema de notificações
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `bg-white border-l-4 border-${type === 'success' ? 'green' : type === 'error' ? 'red' : 'blue'}-500 p-4 rounded shadow-lg`;
+            
+            const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle';
+            toast.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${icon} text-${type === 'success' ? 'green' : type === 'error' ? 'red' : 'blue'}-500 mr-2"></i>
+                    <span class="text-gray-800">${message}</span>
+                </div>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 4000);
+        }
+
+        // Event listeners
+        document.getElementById('vehicle-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            generateQRCode();
+        });
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            updateGenerateButton();
+        });
+    </script>
+</body>
+</html>

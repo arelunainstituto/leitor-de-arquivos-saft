@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador QR Code - Computadores e Periféricos</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="../QR-Code-Generator/public/easy.qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/uuid@9.0.0/dist/umd/uuidv4.min.js"></script>
+    <style>
+        .areluna-gradient {
+            background: linear-gradient(135deg, #1e40af 0%, #f59e0b 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+        }
+        .field-error {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
+        }
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .success-message {
+            color: #10b981;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .type-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .type-card {
+            border: 2px solid #e5e7eb;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        .type-card:hover {
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .type-card.selected {
+            border-color: #3b82f6;
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        }
+        .type-card i {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* Mobile Optimizations */
+        @media (max-width: 768px) {
+            .type-selector {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.75rem;
+            }
+            .type-card {
+                padding: 1rem;
+            }
+            .type-card i {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-900 via-indigo-800 to-purple-600 min-h-screen">
+    <!-- Header -->
+    <header class="glass-effect text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <i class="fas fa-laptop text-2xl text-blue-400"></i>
+                <h1 class="text-xl md:text-2xl font-bold">QR Code - Computadores</h1>
+            </div>
+            <div class="flex items-center space-x-2 md:space-x-4">
+                <button onclick="window.location.href='qr-generator-enhanced.html'" class="bg-blue-600 hover:bg-blue-700 px-3 py-2 md:px-4 rounded-lg transition-colors text-sm md:text-base">
+                    <i class="fas fa-arrow-left mr-1 md:mr-2"></i><span class="hidden sm:inline">Geral</span>
+                </button>
+                <button onclick="window.location.href='../index.html'" class="bg-amber-500 hover:bg-amber-600 px-3 py-2 md:px-4 rounded-lg transition-colors text-sm md:text-base">
+                    <i class="fas fa-home mr-1 md:mr-2"></i><span class="hidden sm:inline">Portal</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 md:p-6">
+        <!-- Seletor de Tipo de Item -->
+        <div class="card rounded-2xl p-4 md:p-6 shadow-xl mb-6">
+            <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 text-center">
+                <i class="fas fa-list-ul text-blue-600 mr-3"></i>
+                Selecione o Tipo de Item
+            </h2>
+            
+            <div class="type-selector">
+                <div class="type-card" onclick="selectItemType('vehicles')">
+                    <i class="fas fa-car text-green-600"></i>
+                    <h3 class="font-bold text-gray-800">Veículos</h3>
+                    <p class="text-sm text-gray-600 mt-2">Carros, motas, camiões</p>
+                </div>
+                
+                <div class="type-card selected" onclick="selectItemType('computers')">
+                    <i class="fas fa-laptop text-blue-600"></i>
+                    <h3 class="font-bold text-gray-800">Computadores</h3>
+                    <p class="text-sm text-gray-600 mt-2">PCs, portáteis, tablets</p>
+                </div>
+                
+                <div class="type-card" onclick="selectItemType('mobile')">
+                    <i class="fas fa-mobile-alt text-purple-600"></i>
+                    <h3 class="font-bold text-gray-800">Telemóveis & SIM</h3>
+                    <p class="text-sm text-gray-600 mt-2">Smartphones, cartões SIM</p>
+                </div>
+                
+                <div class="type-card" onclick="selectItemType('general')">
+                    <i class="fas fa-boxes text-gray-600"></i>
+                    <h3 class="font-bold text-gray-800">Geral</h3>
+                    <p class="text-sm text-gray-600 mt-2">Outros equipamentos</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-4 md:gap-6">
+            <!-- Formulário Principal -->
+            <div class="card rounded-2xl p-4 md:p-6 shadow-xl">
+                <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 md:mb-6 flex items-center">
+                    <i class="fas fa-edit text-blue-600 mr-3"></i>
+                    Dados do Equipamento
+                </h2>
+                
+                <form id="computer-form" class="space-y-4">
+                    <!-- Tipo de Equipamento -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Equipamento *</label>
+                        <select id="computer-type" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="toggleComputerFields(); validateField(this); updatePreview()">
+                            <option value="">Selecione o tipo</option>
+                            <option value="desktop">Computador Desktop</option>
+                            <option value="laptop">Portátil/Laptop</option>
+                            <option value="tablet">Tablet</option>
+                            <option value="server">Servidor</option>
+                            <option value="monitor">Monitor</option>
+                            <option value="printer">Impressora</option>
+                            <option value="scanner">Scanner</option>
+                            <option value="projector">Projetor</option>
+                            <option value="network">Equipamento de Rede</option>
+                            <option value="peripheral">Periférico</option>
+                        </select>
+                        <div id="computer-type-error" class="error-message hidden"></div>
+                    </div>
+
+                    <!-- Marca e Modelo -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Marca *</label>
+                            <select id="computer-brand" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="validateField(this); updatePreview()">
+                                <option value="">Selecione a marca</option>
+                                <option value="Acer">Acer</option>
+                                <option value="Apple">Apple</option>
+                                <option value="ASUS">ASUS</option>
+                                <option value="Canon">Canon</option>
+                                <option value="Cisco">Cisco</option>
+                                <option value="Dell">Dell</option>
+                                <option value="Epson">Epson</option>
+                                <option value="HP">HP</option>
+                                <option value="IBM">IBM</option>
+                                <option value="Intel">Intel</option>
+                                <option value="Lenovo">Lenovo</option>
+                                <option value="LG">LG</option>
+                                <option value="Microsoft">Microsoft</option>
+                                <option value="MSI">MSI</option>
+                                <option value="Samsung">Samsung</option>
+                                <option value="Sony">Sony</option>
+                                <option value="Toshiba">Toshiba</option>
+                                <option value="Outro">Outro</option>
+                            </select>
+                            <div id="computer-brand-error" class="error-message hidden"></div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Modelo *</label>
+                            <input type="text" id="computer-model" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                   placeholder="Ex: ThinkPad X1, MacBook Pro"
+                                   oninput="validateField(this); updatePreview()">
+                            <div id="computer-model-error" class="error-message hidden"></div>
+                        </div>
+                    </div>
+
+                    <!-- Empresa -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Empresa *</label>
+                        <select id="item-company" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="validateField(this); updatePreview()">
+                            <option value="">Selecione a empresa</option>
+                            <option value="Instituto AreLuna">Instituto AreLuna</option>
+                            <option value="Pinklegion">Pinklegion</option>
+                            <option value="ProStoral">ProStoral</option>
+                            <option value="Papagaio Fotogénico">Papagaio Fotogénico</option>
+                            <option value="Nuvens Autóctones">Nuvens Autóctones</option>
+                            <option value="Vespasian Ventures">Vespasian Ventures (Holding)</option>
+                        </select>
+                        <div id="item-company-error" class="error-message hidden"></div>
+                    </div>
+
+                    <!-- Campos específicos para Computadores -->
+                    <div id="computer-fields" class="space-y-4">
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Número de Série</label>
+                                <input type="text" id="computer-serial"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: ABC123DEF456"
+                                       oninput="updatePreview()">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Asset Tag</label>
+                                <input type="text" id="computer-asset"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: IT-001"
+                                       oninput="updatePreview()">
+                            </div>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Processador</label>
+                                <input type="text" id="computer-cpu"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: Intel i7-12700H"
+                                       oninput="updatePreview()">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Memória RAM</label>
+                                <select id="computer-ram" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updatePreview()">
+                                    <option value="">Selecione a RAM</option>
+                                    <option value="4GB">4GB</option>
+                                    <option value="8GB">8GB</option>
+                                    <option value="16GB">16GB</option>
+                                    <option value="32GB">32GB</option>
+                                    <option value="64GB">64GB</option>
+                                    <option value="128GB">128GB</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Armazenamento</label>
+                                <select id="computer-storage" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updatePreview()">
+                                    <option value="">Selecione o armazenamento</option>
+                                    <option value="128GB SSD">128GB SSD</option>
+                                    <option value="256GB SSD">256GB SSD</option>
+                                    <option value="512GB SSD">512GB SSD</option>
+                                    <option value="1TB SSD">1TB SSD</option>
+                                    <option value="2TB SSD">2TB SSD</option>
+                                    <option value="500GB HDD">500GB HDD</option>
+                                    <option value="1TB HDD">1TB HDD</option>
+                                    <option value="2TB HDD">2TB HDD</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Sistema Operativo</label>
+                                <select id="computer-os" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updatePreview()">
+                                    <option value="">Selecione o SO</option>
+                                    <option value="Windows 11">Windows 11</option>
+                                    <option value="Windows 10">Windows 10</option>
+                                    <option value="macOS">macOS</option>
+                                    <option value="Linux Ubuntu">Linux Ubuntu</option>
+                                    <option value="Linux CentOS">Linux CentOS</option>
+                                    <option value="Windows Server">Windows Server</option>
+                                    <option value="Outro">Outro</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Placa Gráfica</label>
+                                <input type="text" id="computer-gpu"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: NVIDIA RTX 3060"
+                                       oninput="updatePreview()">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Endereço MAC</label>
+                                <input type="text" id="computer-mac"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: 00:1B:44:11:3A:B7"
+                                       pattern="^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$"
+                                       oninput="updatePreview()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Campos específicos para Periféricos -->
+                    <div id="peripheral-fields" class="space-y-4 hidden">
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Resolução/Especificação</label>
+                                <input type="text" id="peripheral-spec"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                       placeholder="Ex: 1920x1080, A4 Color"
+                                       oninput="updatePreview()">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Conectividade</label>
+                                <select id="peripheral-connection" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updatePreview()">
+                                    <option value="">Selecione a conectividade</option>
+                                    <option value="USB">USB</option>
+                                    <option value="HDMI">HDMI</option>
+                                    <option value="VGA">VGA</option>
+                                    <option value="DisplayPort">DisplayPort</option>
+                                    <option value="Ethernet">Ethernet</option>
+                                    <option value="Wi-Fi">Wi-Fi</option>
+                                    <option value="Bluetooth">Bluetooth</option>
+                                    <option value="Wireless">Wireless</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Localização e Status -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Localização *</label>
+                            <input type="text" id="item-location" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                   placeholder="Ex: Sala 101, Mesa 5"
+                                   oninput="validateField(this); updatePreview()">
+                            <div id="item-location-error" class="error-message hidden"></div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                            <select id="item-status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updatePreview()">
+                                <option value="active">Ativo</option>
+                                <option value="maintenance">Manutenção</option>
+                                <option value="inactive">Inativo</option>
+                                <option value="repair">Em Reparação</option>
+                                <option value="retired">Retirado</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Valor e Utilizador -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Valor (€)</label>
+                            <input type="number" id="item-value" step="0.01" min="0"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                   placeholder="Ex: 1200.00"
+                                   oninput="updatePreview()">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Utilizador Atribuído</label>
+                            <input type="text" id="computer-user"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                   placeholder="Ex: João Silva"
+                                   oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- Data de Compra e Garantia -->
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Data de Compra</label>
+                            <input type="date" id="computer-purchase"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                   oninput="updatePreview()">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Fim da Garantia</label>
+                            <input type="date" id="computer-warranty"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                   oninput="updatePreview()">
+                        </div>
+                    </div>
+
+                    <!-- Observações -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Observações</label>
+                        <textarea id="item-notes" rows="3"
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                  placeholder="Observações sobre o equipamento, configurações especiais, etc..."
+                                  oninput="updatePreview()"></textarea>
+                    </div>
+                    
+                    <div class="pt-4">
+                        <button type="submit" id="generate-btn" class="w-full btn-primary text-white py-3 px-4 rounded-lg hover:opacity-90 transition-opacity font-semibold" disabled>
+                            <i class="fas fa-qrcode mr-2"></i>
+                            Gerar QR Code
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Preview e Download -->
+            <div class="card rounded-2xl p-4 md:p-6 shadow-xl">
+                <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 md:mb-6 flex items-center">
+                    <i class="fas fa-eye text-blue-600 mr-3"></i>
+                    Preview do QR Code
+                </h2>
+                
+                <!-- Preview dos Dados -->
+                <div id="data-preview" class="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-200 rounded-lg p-4 mb-4 hidden">
+                    <h3 class="font-semibold text-gray-800 mb-2 flex items-center">
+                        <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+                        Preview dos Dados
+                    </h3>
+                    <div id="preview-details" class="text-sm text-gray-600 space-y-1"></div>
+                </div>
+                
+                <!-- QR Code Display -->
+                <div id="qrcode-container" class="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg mb-6">
+                    <div class="text-center text-gray-500 p-8">
+                        <i class="fas fa-qrcode text-4xl mb-2"></i>
+                        <p>Preencha os dados obrigatórios para gerar o QR Code</p>
+                    </div>
+                </div>
+                
+                <!-- URL do Item -->
+                <div id="item-url" class="bg-blue-50 rounded-lg p-4 mb-4 hidden">
+                    <h3 class="font-semibold text-gray-800 mb-2 flex items-center">
+                        <i class="fas fa-link text-blue-600 mr-2"></i>
+                        URL do Equipamento
+                    </h3>
+                    <div class="flex items-center space-x-2">
+                        <input type="text" id="item-url-input" readonly 
+                               class="flex-1 px-3 py-2 bg-white border border-gray-300 rounded text-sm">
+                        <button onclick="copyURL()" class="btn-success text-white px-3 py-2 rounded text-sm">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Botões de Ação -->
+                <div id="action-buttons" class="space-y-3 hidden">
+                    <button onclick="downloadQRCode()" class="w-full btn-secondary text-white py-2 px-4 rounded-lg hover:opacity-90 transition-opacity">
+                        <i class="fas fa-download mr-2"></i>
+                        Baixar QR Code (PNG)
+                    </button>
+                    
+                    <button onclick="printQRCode()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-print mr-2"></i>
+                        Imprimir Etiqueta
+                    </button>
+                    
+                    <button onclick="generateNew()" class="w-full bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg transition-colors">
+                        <i class="fas fa-plus mr-2"></i>
+                        Gerar Novo QR Code
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instruções -->
+        <div class="card rounded-2xl p-4 md:p-6 shadow-xl mt-6">
+            <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-info-circle text-blue-600 mr-3"></i>
+                Como Usar - Gestão de Equipamentos IT
+            </h2>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 text-sm text-gray-600">
+                <div class="text-center">
+                    <div class="bg-blue-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-laptop text-blue-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">1. Tipo de Equipamento</h3>
+                    <p>Desktop, portátil, servidor, monitor, impressora, etc.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-indigo-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-microchip text-indigo-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">2. Especificações</h3>
+                    <p>CPU, RAM, armazenamento, placa gráfica e SO.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-purple-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-network-wired text-purple-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">3. Conectividade</h3>
+                    <p>Endereço MAC, tipo de conexão e rede.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-green-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-tools text-green-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">4. Manutenção</h3>
+                    <p>Garantia, compra e histórico de reparações.</p>
+                </div>
+            </div>
+            
+            <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                <h4 class="font-semibold text-gray-800 mb-2">Informações Específicas Capturadas:</h4>
+                <div class="grid md:grid-cols-2 gap-4 text-sm text-gray-600">
+                    <div>
+                        <h5 class="font-medium text-gray-700 mb-1">Hardware:</h5>
+                        <ul class="space-y-1">
+                            <li>• <strong>Processador:</strong> Modelo e especificações</li>
+                            <li>• <strong>Memória RAM:</strong> Capacidade instalada</li>
+                            <li>• <strong>Armazenamento:</strong> Tipo e capacidade (SSD/HDD)</li>
+                            <li>• <strong>Placa Gráfica:</strong> Modelo e memória</li>
+                            <li>• <strong>Número de Série:</strong> Identificação única</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h5 class="font-medium text-gray-700 mb-1">Software e Rede:</h5>
+                        <ul class="space-y-1">
+                            <li>• <strong>Sistema Operativo:</strong> Versão instalada</li>
+                            <li>• <strong>Endereço MAC:</strong> Identificação de rede</li>
+                            <li>• <strong>Asset Tag:</strong> Etiqueta patrimonial</li>
+                            <li>• <strong>Utilizador:</strong> Pessoa responsável</li>
+                            <li>• <strong>Garantia:</strong> Período de cobertura</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="glass-effect text-white text-center p-4 mt-8">
+        <p>&copy; 2024 Grupo AreLuna - Gerador QR Code Especializado</p>
+        <p class="text-sm opacity-80">Sistema de Inventário - Equipamentos IT</p>
+    </footer>
+
+    <script>
+        let currentQRData = null;
+        let currentCanvas = null;
+        let selectedItemType = 'computers';
+
+        // Seleção de tipo de item
+        function selectItemType(type) {
+            // Remove seleção anterior
+            document.querySelectorAll('.type-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            // Adiciona seleção atual
+            event.target.closest('.type-card').classList.add('selected');
+            selectedItemType = type;
+            
+            // Redireciona para outras páginas se necessário
+            if (type !== 'computers') {
+                switch(type) {
+                    case 'vehicles':
+                        showToast('Redirecionando para módulo de veículos...', 'info');
+                        setTimeout(() => {
+                            window.location.href = 'qr-generator-vehicles.html';
+                        }, 1500);
+                        break;
+                    case 'mobile':
+                        showToast('Redirecionando para módulo de telemóveis...', 'info');
+                        setTimeout(() => {
+                            window.location.href = 'qr-generator-mobile.html';
+                        }, 1500);
+                        break;
+                    case 'general':
+                        showToast('Redirecionando para gerador geral...', 'info');
+                        setTimeout(() => {
+                            window.location.href = 'qr-generator-enhanced.html';
+                        }, 1500);
+                        break;
+                }
+            }
+        }
+
+        // Alternar entre campos de computador e periférico
+        function toggleComputerFields() {
+            const computerType = document.getElementById('computer-type').value;
+            const computerFields = document.getElementById('computer-fields');
+            const peripheralFields = document.getElementById('peripheral-fields');
+            
+            const computerTypes = ['desktop', 'laptop', 'tablet', 'server'];
+            const peripheralTypes = ['monitor', 'printer', 'scanner', 'projector', 'network', 'peripheral'];
+            
+            if (computerTypes.includes(computerType)) {
+                computerFields.classList.remove('hidden');
+                peripheralFields.classList.add('hidden');
+            } else if (peripheralTypes.includes(computerType)) {
+                computerFields.classList.add('hidden');
+                peripheralFields.classList.remove('hidden');
+            } else {
+                computerFields.classList.remove('hidden');
+                peripheralFields.classList.add('hidden');
+            }
+            
+            updateGenerateButton();
+        }
+
+        // Validação de campos
+        function validateField(field) {
+            const value = field.value.trim();
+            const fieldId = field.id;
+            const errorElement = document.getElementById(fieldId + '-error');
+            
+            let isValid = true;
+            let errorMessage = '';
+            
+            if (field.required && !value) {
+                isValid = false;
+                errorMessage = 'Este campo é obrigatório';
+            }
+            
+            if (isValid) {
+                field.classList.remove('field-error');
+                if (errorElement) {
+                    errorElement.classList.add('hidden');
+                }
+            } else {
+                field.classList.add('field-error');
+                if (errorElement) {
+                    errorElement.textContent = errorMessage;
+                    errorElement.classList.remove('hidden');
+                }
+            }
+            
+            updateGenerateButton();
+            return isValid;
+        }
+
+        // Atualizar botão de gerar
+        function updateGenerateButton() {
+            const requiredFields = ['computer-type', 'computer-brand', 'computer-model', 'item-company', 'item-location'];
+            const allValid = requiredFields.every(fieldId => {
+                const field = document.getElementById(fieldId);
+                return field && field.value.trim() !== '';
+            });
+            
+            const generateBtn = document.getElementById('generate-btn');
+            generateBtn.disabled = !allValid;
+            
+            if (allValid) {
+                generateBtn.classList.remove('opacity-50');
+            } else {
+                generateBtn.classList.add('opacity-50');
+            }
+        }
+
+        // Preview em tempo real
+        function updatePreview() {
+            const computerType = document.getElementById('computer-type').value;
+            const brand = document.getElementById('computer-brand').value;
+            const model = document.getElementById('computer-model').value;
+            const company = document.getElementById('item-company').value;
+            const location = document.getElementById('item-location').value;
+            
+            if (computerType && brand && model && company && location) {
+                const previewContainer = document.getElementById('data-preview');
+                const previewDetails = document.getElementById('preview-details');
+                
+                const typeLabels = {
+                    'desktop': 'Computador Desktop',
+                    'laptop': 'Portátil/Laptop',
+                    'tablet': 'Tablet',
+                    'server': 'Servidor',
+                    'monitor': 'Monitor',
+                    'printer': 'Impressora',
+                    'scanner': 'Scanner',
+                    'projector': 'Projetor',
+                    'network': 'Equipamento de Rede',
+                    'peripheral': 'Periférico'
+                };
+                
+                let previewHTML = `
+                    <div><strong>Tipo:</strong> ${typeLabels[computerType]}</div>
+                    <div><strong>Marca/Modelo:</strong> ${brand} ${model}</div>
+                    <div><strong>Empresa:</strong> ${company}</div>
+                    <div><strong>Localização:</strong> ${location}</div>
+                `;
+
+                // Adicionar campos específicos
+                const serial = document.getElementById('computer-serial').value;
+                const cpu = document.getElementById('computer-cpu').value;
+                const ram = document.getElementById('computer-ram').value;
+                const storage = document.getElementById('computer-storage').value;
+                const os = document.getElementById('computer-os').value;
+                const status = document.getElementById('item-status').value;
+                const value = document.getElementById('item-value').value;
+                const user = document.getElementById('computer-user').value;
+
+                if (serial) previewHTML += `<div><strong>Série:</strong> ${serial}</div>`;
+                if (cpu) previewHTML += `<div><strong>CPU:</strong> ${cpu}</div>`;
+                if (ram) previewHTML += `<div><strong>RAM:</strong> ${ram}</div>`;
+                if (storage) previewHTML += `<div><strong>Armazenamento:</strong> ${storage}</div>`;
+                if (os) previewHTML += `<div><strong>SO:</strong> ${os}</div>`;
+
+                const statusText = {
+                    'active': 'Ativo',
+                    'maintenance': 'Manutenção',
+                    'inactive': 'Inativo',
+                    'repair': 'Em Reparação',
+                    'retired': 'Retirado'
+                };
+
+                previewHTML += `<div><strong>Status:</strong> ${statusText[status]}</div>`;
+                if (value) previewHTML += `<div><strong>Valor:</strong> €${parseFloat(value).toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</div>`;
+                if (user) previewHTML += `<div><strong>Utilizador:</strong> ${user}</div>`;
+                
+                previewDetails.innerHTML = previewHTML;
+                previewContainer.classList.remove('hidden');
+            } else {
+                document.getElementById('data-preview').classList.add('hidden');
+            }
+        }
+
+        // Gerar dados estruturados para o QR Code
+        function generateQRData() {
+            const itemId = uuidv4();
+            
+            const qrData = {
+                id: itemId,
+                type: 'computer',
+                computerType: document.getElementById('computer-type').value,
+                brand: document.getElementById('computer-brand').value,
+                model: document.getElementById('computer-model').value,
+                company: document.getElementById('item-company').value,
+                location: document.getElementById('item-location').value,
+                status: document.getElementById('item-status').value,
+                value: parseFloat(document.getElementById('item-value').value) || 0,
+                user: document.getElementById('computer-user').value,
+                notes: document.getElementById('item-notes').value,
+                url: `${window.location.origin}/computer/${itemId}`,
+                timestamp: new Date().toISOString(),
+                computerData: {
+                    serial: document.getElementById('computer-serial').value,
+                    asset: document.getElementById('computer-asset').value,
+                    cpu: document.getElementById('computer-cpu').value,
+                    ram: document.getElementById('computer-ram').value,
+                    storage: document.getElementById('computer-storage').value,
+                    os: document.getElementById('computer-os').value,
+                    gpu: document.getElementById('computer-gpu').value,
+                    mac: document.getElementById('computer-mac').value,
+                    purchase: document.getElementById('computer-purchase').value,
+                    warranty: document.getElementById('computer-warranty').value
+                },
+                peripheralData: {
+                    spec: document.getElementById('peripheral-spec')?.value || '',
+                    connection: document.getElementById('peripheral-connection')?.value || ''
+                }
+            };
+            
+            return qrData;
+        }
+
+        // Gerar QR Code
+        function generateQRCode() {
+            const qrData = generateQRData();
+            currentQRData = qrData;
+            
+            const container = document.getElementById('qrcode-container');
+            container.innerHTML = '';
+            
+            try {
+                // Verificar se a biblioteca EasyQRCode está carregada
+                if (typeof QRCode === 'undefined') {
+                    throw new Error('Biblioteca EasyQRCode não está carregada');
+                }
+
+                // Usar EasyQRCodeJS
+                const qrCodeInstance = new QRCode(container, {
+                    text: qrData.url,
+                    width: 300,
+                    height: 300,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M,
+                    dotScale: 1
+                });
+                
+                // Mostrar URL do item
+                displayItemURL(qrData.url);
+                
+                // Mostrar botões de ação
+                document.getElementById('action-buttons').classList.remove('hidden');
+                
+                showToast('QR Code gerado com sucesso!', 'success');
+                
+            } catch (error) {
+                console.error('Erro ao gerar QR Code:', error);
+                container.innerHTML = `
+                    <div class="text-center text-red-500 p-8">
+                        <i class="fas fa-exclamation-triangle text-4xl mb-2"></i>
+                        <p>Erro ao gerar QR Code</p>
+                    </div>
+                `;
+                showToast('Erro ao gerar QR Code', 'error');
+            }
+        }
+
+        // Exibir URL do item
+        function displayItemURL(url) {
+            const urlContainer = document.getElementById('item-url');
+            const urlInput = document.getElementById('item-url-input');
+            
+            urlInput.value = url;
+            urlContainer.classList.remove('hidden');
+        }
+
+        // Copiar URL
+        function copyURL() {
+            const urlInput = document.getElementById('item-url-input');
+            urlInput.select();
+            document.execCommand('copy');
+            showToast('URL copiada para a área de transferência!', 'success');
+        }
+
+        // Baixar QR Code
+        function downloadQRCode() {
+            if (!currentCanvas) return;
+            
+            const link = document.createElement('a');
+            link.download = `qr-computer-${currentQRData.brand}-${currentQRData.id.slice(0, 8)}.png`;
+            link.href = currentCanvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast('QR Code baixado com sucesso!', 'success');
+        }
+
+        // Imprimir QR Code
+        function printQRCode() {
+            if (!currentCanvas) return;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                    <head>
+                        <title>Etiqueta QR Code - ${currentQRData.brand} ${currentQRData.model}</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; text-align: center; margin: 20px; }
+                            .label { border: 2px solid #000; padding: 20px; display: inline-block; }
+                            .qr-code { margin: 10px 0; }
+                            .item-info { margin-top: 10px; font-size: 12px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="label">
+                            <h3>${currentQRData.brand} ${currentQRData.model}</h3>
+                            <div class="qr-code">
+                                <img src="${currentCanvas.toDataURL()}" alt="QR Code">
+                            </div>
+                            <div class="item-info">
+                                <div><strong>Tipo:</strong> ${currentQRData.computerType}</div>
+                                <div><strong>Empresa:</strong> ${currentQRData.company}</div>
+                                <div><strong>Localização:</strong> ${currentQRData.location}</div>
+                            </div>
+                        </div>
+                    </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        // Gerar novo QR Code
+        function generateNew() {
+            document.getElementById('computer-form').reset();
+            document.getElementById('item-status').value = 'active';
+            
+            document.getElementById('data-preview').classList.add('hidden');
+            document.getElementById('item-url').classList.add('hidden');
+            document.getElementById('action-buttons').classList.add('hidden');
+            
+            const container = document.getElementById('qrcode-container');
+            container.innerHTML = `
+                <div class="text-center text-gray-500 p-8">
+                    <i class="fas fa-qrcode text-4xl mb-2"></i>
+                    <p>Preencha os dados obrigatórios para gerar o QR Code</p>
+                </div>
+            `;
+            
+            currentQRData = null;
+            currentCanvas = null;
+            
+            toggleComputerFields();
+            updateGenerateButton();
+        }
+
+        // Sistema de notificações
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `bg-white border-l-4 border-${type === 'success' ? 'green' : type === 'error' ? 'red' : 'blue'}-500 p-4 rounded shadow-lg`;
+            
+            const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle';
+            toast.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${icon} text-${type === 'success' ? 'green' : type === 'error' ? 'red' : 'blue'}-500 mr-2"></i>
+                    <span class="text-gray-800">${message}</span>
+                </div>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 4000);
+        }
+
+        // Event listeners
+        document.getElementById('computer-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            generateQRCode();
+        });
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            updateGenerateButton();
+            toggleComputerFields();
+        });
+    </script>
+</body>
+</html>
