@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes do Item - Sistema de Inventário</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .areluna-gradient {
+            background: linear-gradient(135deg, #1e40af 0%, #f59e0b 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .status-active { color: #10b981; background: rgba(16, 185, 129, 0.1); }
+        .status-maintenance { color: #f59e0b; background: rgba(245, 158, 11, 0.1); }
+        .status-inactive { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+        .btn-primary {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        }
+        .btn-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);
+        }
+        .timeline-item {
+            position: relative;
+            padding-left: 2rem;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0.5rem;
+            width: 0.75rem;
+            height: 0.75rem;
+            background: #3b82f6;
+            border-radius: 50%;
+        }
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            left: 0.8125rem;
+            top: 1.25rem;
+            width: 2px;
+            height: calc(100% - 1rem);
+            background: #e5e7eb;
+        }
+        .timeline-item:last-child::after {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-900 via-blue-800 to-amber-600 min-h-screen">
+    <!-- Header -->
+    <header class="glass-effect text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <i class="fas fa-box text-2xl text-amber-400"></i>
+                <h1 class="text-xl md:text-2xl font-bold">Detalhes do Item</h1>
+            </div>
+            <div class="flex items-center space-x-2 md:space-x-4">
+                <button onclick="window.history.back()" class="bg-blue-600 hover:bg-blue-700 px-3 py-2 md:px-4 rounded-lg transition-colors text-sm md:text-base">
+                    <i class="fas fa-arrow-left mr-1 md:mr-2"></i><span class="hidden sm:inline">Voltar</span>
+                </button>
+                <button onclick="window.location.href='../index.html'" class="bg-amber-500 hover:bg-amber-600 px-3 py-2 md:px-4 rounded-lg transition-colors text-sm md:text-base">
+                    <i class="fas fa-home mr-1 md:mr-2"></i><span class="hidden sm:inline">Portal</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 md:p-6">
+        <!-- Item Info Card -->
+        <div class="card rounded-2xl p-4 md:p-6 shadow-xl mb-6">
+            <div class="flex flex-col md:flex-row md:items-start md:justify-between mb-6">
+                <div class="flex-1">
+                    <h2 id="item-name" class="text-2xl md:text-3xl font-bold text-gray-800 mb-2">Carregando...</h2>
+                    <div class="flex flex-wrap items-center gap-4 mb-4">
+                        <span id="item-code" class="bg-gray-100 text-gray-800 px-3 py-1 rounded-full font-mono text-sm"></span>
+                        <span id="item-status" class="px-3 py-1 rounded-full text-sm font-medium"></span>
+                        <span id="item-category" class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"></span>
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2 mt-4 md:mt-0">
+                    <button onclick="requestMaintenance()" class="btn-warning text-white px-4 py-2 rounded-lg hover:opacity-90 transition-opacity">
+                        <i class="fas fa-tools mr-2"></i>Solicitar Manutenção
+                    </button>
+                    <button onclick="reportProblem()" class="btn-danger text-white px-4 py-2 rounded-lg hover:opacity-90 transition-opacity">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>Reportar Problema
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Informações Básicas -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="font-semibold text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+                        Informações Básicas
+                    </h3>
+                    <div class="space-y-2 text-sm">
+                        <div><strong>Empresa:</strong> <span id="item-company">-</span></div>
+                        <div><strong>Localização:</strong> <span id="item-location">-</span></div>
+                        <div><strong>Valor:</strong> <span id="item-value">-</span></div>
+                        <div><strong>Cadastrado em:</strong> <span id="item-created">-</span></div>
+                        <div><strong>Última atualização:</strong> <span id="item-updated">-</span></div>
+                    </div>
+                </div>
+
+                <!-- Status e Responsável -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="font-semibold text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-user-check text-green-500 mr-2"></i>
+                        Responsabilidade
+                    </h3>
+                    <div class="space-y-2 text-sm">
+                        <div><strong>Responsável:</strong> <span id="item-responsible">Sistema</span></div>
+                        <div><strong>Departamento:</strong> <span id="item-department">TI</span></div>
+                        <div><strong>Última verificação:</strong> <span id="last-check">Hoje</span></div>
+                    </div>
+                </div>
+
+                <!-- Ações Rápidas -->
+                <div class="bg-gray-50 rounded-lg p-4">
+                    <h3 class="font-semibold text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-bolt text-yellow-500 mr-2"></i>
+                        Ações Rápidas
+                    </h3>
+                    <div class="space-y-2">
+                        <button onclick="updateLocation()" class="w-full text-left text-sm text-blue-600 hover:text-blue-800 transition-colors">
+                            <i class="fas fa-map-marker-alt mr-2"></i>Atualizar Localização
+                        </button>
+                        <button onclick="addNote()" class="w-full text-left text-sm text-blue-600 hover:text-blue-800 transition-colors">
+                            <i class="fas fa-sticky-note mr-2"></i>Adicionar Observação
+                        </button>
+                        <button onclick="viewQRCode()" class="w-full text-left text-sm text-blue-600 hover:text-blue-800 transition-colors">
+                            <i class="fas fa-qrcode mr-2"></i>Ver QR Code
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-6">
+            <!-- Histórico de Movimentações -->
+            <div class="card rounded-2xl p-4 md:p-6 shadow-xl">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-history text-purple-600 mr-3"></i>
+                    Histórico de Movimentações
+                </h3>
+                <div id="movement-history" class="space-y-4 max-h-96 overflow-y-auto">
+                    <!-- Histórico será carregado aqui -->
+                </div>
+            </div>
+
+            <!-- Documentos e Anexos -->
+            <div class="card rounded-2xl p-4 md:p-6 shadow-xl">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-paperclip text-green-600 mr-3"></i>
+                    Documentos e Anexos
+                </h3>
+                <div id="documents-list" class="space-y-3">
+                    <!-- Documentos serão carregados aqui -->
+                </div>
+                <button onclick="uploadDocument()" class="w-full mt-4 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 px-4 rounded-lg transition-colors border-2 border-dashed border-gray-300">
+                    <i class="fas fa-plus mr-2"></i>Adicionar Documento
+                </button>
+            </div>
+        </div>
+
+        <!-- Observações -->
+        <div class="card rounded-2xl p-4 md:p-6 shadow-xl mt-6">
+            <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-comments text-blue-600 mr-3"></i>
+                Observações e Notas
+            </h3>
+            <div id="notes-list" class="space-y-3 mb-4">
+                <!-- Notas serão carregadas aqui -->
+            </div>
+            <div class="flex space-x-2">
+                <input type="text" id="new-note" placeholder="Adicionar nova observação..." 
+                       class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                <button onclick="saveNote()" class="btn-primary text-white px-4 py-2 rounded-lg hover:opacity-90 transition-opacity">
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modals -->
+    <!-- Modal de Manutenção -->
+    <div id="maintenance-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full">
+            <h3 class="text-lg font-bold text-gray-800 mb-4">Solicitar Manutenção</h3>
+            <form id="maintenance-form">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Manutenção</label>
+                    <select id="maintenance-type" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="preventiva">Preventiva</option>
+                        <option value="corretiva">Corretiva</option>
+                        <option value="emergencial">Emergencial</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Descrição do Problema</label>
+                    <textarea id="maintenance-description" rows="3" 
+                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                              placeholder="Descreva o problema ou necessidade de manutenção..."></textarea>
+                </div>
+                <div class="flex space-x-3">
+                    <button type="button" onclick="closeMaintenance()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 px-4 rounded-lg transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 btn-warning text-white py-2 px-4 rounded-lg hover:opacity-90 transition-opacity">
+                        Solicitar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Problema -->
+    <div id="problem-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full">
+            <h3 class="text-lg font-bold text-gray-800 mb-4">Reportar Problema</h3>
+            <form id="problem-form">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Severidade</label>
+                    <select id="problem-severity" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="baixa">Baixa</option>
+                        <option value="media">Média</option>
+                        <option value="alta">Alta</option>
+                        <option value="critica">Crítica</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Descrição do Problema</label>
+                    <textarea id="problem-description" rows="3" 
+                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                              placeholder="Descreva detalhadamente o problema encontrado..."></textarea>
+                </div>
+                <div class="flex space-x-3">
+                    <button type="button" onclick="closeProblem()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 px-4 rounded-lg transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="flex-1 btn-danger text-white py-2 px-4 rounded-lg hover:opacity-90 transition-opacity">
+                        Reportar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="glass-effect text-white text-center p-4 mt-8">
+        <p>&copy; 2024 Grupo AreLuna - Sistema de Inventário</p>
+        <p class="text-sm opacity-80">Página de Detalhes do Item</p>
+    </footer>
+
+    <script>
+        let currentItem = null;
+
+        // Carregar dados do item
+        function loadItemData() {
+            // Simular carregamento de dados (em produção, viria de uma API)
+            const urlParams = new URLSearchParams(window.location.search);
+            const itemId = urlParams.get('id') || 'demo-item';
+            
+            // Dados de exemplo
+            currentItem = {
+                id: itemId,
+                name: 'Notebook Dell Inspiron 15 3000',
+                code: 'EQ-123456',
+                company: 'Instituto AreLuna',
+                category: 'Equipamento',
+                location: 'Sala 101, Andar 2',
+                status: 'active',
+                value: 2500.00,
+                responsible: 'João Silva',
+                department: 'Tecnologia da Informação',
+                createdAt: '2024-01-15',
+                updatedAt: '2024-01-20',
+                lastCheck: '2024-01-20',
+                notes: [
+                    { id: 1, text: 'Item em perfeito estado de funcionamento', author: 'Sistema', date: '2024-01-20' },
+                    { id: 2, text: 'Realizada manutenção preventiva', author: 'João Silva', date: '2024-01-18' }
+                ],
+                history: [
+                    { id: 1, action: 'Cadastro do item', user: 'Sistema', date: '2024-01-15T10:00:00Z', details: 'Item cadastrado no sistema' },
+                    { id: 2, action: 'Atribuição', user: 'Admin', date: '2024-01-16T14:30:00Z', details: 'Atribuído ao departamento de TI' },
+                    { id: 3, action: 'Manutenção', user: 'João Silva', date: '2024-01-18T09:15:00Z', details: 'Manutenção preventiva realizada' },
+                    { id: 4, action: 'Verificação', user: 'Sistema', date: '2024-01-20T16:45:00Z', details: 'Verificação automática de status' }
+                ],
+                documents: [
+                    { id: 1, name: 'Manual do Usuário.pdf', type: 'pdf', size: '2.3 MB', uploadDate: '2024-01-15' },
+                    { id: 2, name: 'Nota Fiscal.pdf', type: 'pdf', size: '1.1 MB', uploadDate: '2024-01-15' },
+                    { id: 3, name: 'Foto do Item.jpg', type: 'image', size: '856 KB', uploadDate: '2024-01-16' }
+                ]
+            };
+            
+            displayItemData();
+        }
+
+        // Exibir dados do item
+        function displayItemData() {
+            if (!currentItem) return;
+            
+            // Informações básicas
+            document.getElementById('item-name').textContent = currentItem.name;
+            document.getElementById('item-code').textContent = currentItem.code;
+            document.getElementById('item-company').textContent = currentItem.company;
+            document.getElementById('item-category').textContent = currentItem.category;
+            document.getElementById('item-location').textContent = currentItem.location;
+            document.getElementById('item-value').textContent = `€${currentItem.value.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}`;
+            document.getElementById('item-responsible').textContent = currentItem.responsible;
+            document.getElementById('item-department').textContent = currentItem.department;
+            document.getElementById('item-created').textContent = new Date(currentItem.createdAt).toLocaleDateString('pt-PT');
+            document.getElementById('item-updated').textContent = new Date(currentItem.updatedAt).toLocaleDateString('pt-PT');
+            document.getElementById('last-check').textContent = new Date(currentItem.lastCheck).toLocaleDateString('pt-PT');
+            
+            // Status
+            const statusElement = document.getElementById('item-status');
+            const statusTexts = {
+                'active': 'Ativo',
+                'maintenance': 'Em Manutenção',
+                'inactive': 'Inativo'
+            };
+            statusElement.textContent = statusTexts[currentItem.status];
+            statusElement.className = `px-3 py-1 rounded-full text-sm font-medium status-${currentItem.status}`;
+            
+            // Histórico
+            displayHistory();
+            
+            // Documentos
+            displayDocuments();
+            
+            // Notas
+            displayNotes();
+        }
+
+        // Exibir histórico
+        function displayHistory() {
+            const container = document.getElementById('movement-history');
+            container.innerHTML = currentItem.history.map(item => `
+                <div class="timeline-item">
+                    <div class="bg-white p-3 rounded-lg border border-gray-200">
+                        <div class="flex justify-between items-start mb-1">
+                            <h4 class="font-medium text-gray-800">${item.action}</h4>
+                            <span class="text-xs text-gray-500">${new Date(item.date).toLocaleString('pt-PT')}</span>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-1">${item.details}</p>
+                        <p class="text-xs text-gray-500">Por: ${item.user}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Exibir documentos
+        function displayDocuments() {
+            const container = document.getElementById('documents-list');
+            container.innerHTML = currentItem.documents.map(doc => `
+                <div class="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
+                    <div class="flex items-center">
+                        <i class="fas fa-${doc.type === 'pdf' ? 'file-pdf' : 'image'} text-${doc.type === 'pdf' ? 'red' : 'blue'}-500 mr-3"></i>
+                        <div>
+                            <div class="font-medium text-gray-800">${doc.name}</div>
+                            <div class="text-xs text-gray-500">${doc.size} • ${new Date(doc.uploadDate).toLocaleDateString('pt-PT')}</div>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="viewDocument(${doc.id})" class="text-blue-600 hover:text-blue-800">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button onclick="downloadDocument(${doc.id})" class="text-green-600 hover:text-green-800">
+                            <i class="fas fa-download"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Exibir notas
+        function displayNotes() {
+            const container = document.getElementById('notes-list');
+            container.innerHTML = currentItem.notes.map(note => `
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-3 rounded">
+                    <div class="flex justify-between items-start mb-1">
+                        <p class="text-sm text-gray-800">${note.text}</p>
+                        <button onclick="deleteNote(${note.id})" class="text-red-500 hover:text-red-700 ml-2">
+                            <i class="fas fa-times text-xs"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-500">Por: ${note.author} • ${new Date(note.date).toLocaleDateString('pt-PT')}</p>
+                </div>
+            `).join('');
+        }
+
+        // Funções de ação
+        function requestMaintenance() {
+            document.getElementById('maintenance-modal').classList.remove('hidden');
+        }
+
+        function closeMaintenance() {
+            document.getElementById('maintenance-modal').classList.add('hidden');
+        }
+
+        function reportProblem() {
+            document.getElementById('problem-modal').classList.remove('hidden');
+        }
+
+        function closeProblem() {
+            document.getElementById('problem-modal').classList.add('hidden');
+        }
+
+        function updateLocation() {
+            const newLocation = prompt('Nova localização:', currentItem.location);
+            if (newLocation && newLocation !== currentItem.location) {
+                currentItem.location = newLocation;
+                currentItem.history.unshift({
+                    id: Date.now(),
+                    action: 'Atualização de Localização',
+                    user: 'Usuário',
+                    date: new Date().toISOString(),
+                    details: `Localização alterada para: ${newLocation}`
+                });
+                displayItemData();
+                showToast('Localização atualizada com sucesso!', 'success');
+            }
+        }
+
+        function addNote() {
+            const note = prompt('Nova observação:');
+            if (note) {
+                saveNoteText(note);
+            }
+        }
+
+        function saveNote() {
+            const noteText = document.getElementById('new-note').value.trim();
+            if (noteText) {
+                saveNoteText(noteText);
+                document.getElementById('new-note').value = '';
+            }
+        }
+
+        function saveNoteText(text) {
+            const newNote = {
+                id: Date.now(),
+                text: text,
+                author: 'Usuário',
+                date: new Date().toISOString().split('T')[0]
+            };
+            currentItem.notes.unshift(newNote);
+            displayNotes();
+            showToast('Observação adicionada!', 'success');
+        }
+
+        function deleteNote(noteId) {
+            if (confirm('Deseja excluir esta observação?')) {
+                currentItem.notes = currentItem.notes.filter(note => note.id !== noteId);
+                displayNotes();
+                showToast('Observação excluída!', 'success');
+            }
+        }
+
+        function viewQRCode() {
+            // Simular visualização do QR Code
+            showToast('QR Code gerado para este item', 'info');
+        }
+
+        function uploadDocument() {
+            showToast('Funcionalidade de upload em desenvolvimento', 'info');
+        }
+
+        function viewDocument(docId) {
+            showToast('Visualizando documento...', 'info');
+        }
+
+        function downloadDocument(docId) {
+            showToast('Download iniciado!', 'success');
+        }
+
+        // Sistema de notificações
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `bg-white border-l-4 border-${type === 'success' ? 'green' : type === 'error' ? 'red' : 'blue'}-500 p-4 rounded shadow-lg`;
+            
+            const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle';
+            toast.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${icon} text-${type === 'success' ? 'green' : type === 'error' ? 'red' : 'blue'}-500 mr-2"></i>
+                    <span class="text-gray-800">${message}</span>
+                </div>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 4000);
+        }
+
+        // Event listeners para formulários
+        document.getElementById('maintenance-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const type = document.getElementById('maintenance-type').value;
+            const description = document.getElementById('maintenance-description').value;
+            
+            // Adicionar ao histórico
+            currentItem.history.unshift({
+                id: Date.now(),
+                action: 'Solicitação de Manutenção',
+                user: 'Usuário',
+                date: new Date().toISOString(),
+                details: `Tipo: ${type} - ${description}`
+            });
+            
+            displayHistory();
+            closeMaintenance();
+            showToast('Solicitação de manutenção enviada!', 'success');
+        });
+
+        document.getElementById('problem-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const severity = document.getElementById('problem-severity').value;
+            const description = document.getElementById('problem-description').value;
+            
+            // Adicionar ao histórico
+            currentItem.history.unshift({
+                id: Date.now(),
+                action: 'Problema Reportado',
+                user: 'Usuário',
+                date: new Date().toISOString(),
+                details: `Severidade: ${severity} - ${description}`
+            });
+            
+            displayHistory();
+            closeProblem();
+            showToast('Problema reportado com sucesso!', 'success');
+        });
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            loadItemData();
+            
+            // Fechar modais ao clicar fora
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('fixed')) {
+                    if (e.target.id === 'maintenance-modal') closeMaintenance();
+                    if (e.target.id === 'problem-modal') closeProblem();
+                }
+            });
+            
+            // Enter para adicionar nota
+            document.getElementById('new-note').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    saveNote();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

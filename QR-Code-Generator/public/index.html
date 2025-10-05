@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>QR Code Generator - Grupo AreLuna</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .areluna-gradient {
+            background: linear-gradient(135deg, #1e40af 0%, #f59e0b 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-decoration: none;
+            color: inherit;
+        }
+        .generator-card {
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .generator-card:hover {
+            border-color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-900 via-purple-800 to-amber-600 min-h-screen">
+    <!-- Header -->
+    <header class="glass-effect text-white p-6 shadow-lg">
+        <div class="container mx-auto text-center">
+            <div class="flex items-center justify-center space-x-4 mb-4">
+                <i class="fas fa-qrcode text-4xl text-amber-400"></i>
+                <h1 class="text-3xl md:text-4xl font-bold">QR Code Generator</h1>
+            </div>
+            <p class="text-lg opacity-90">Sistema de Inventário Patrimonial - Grupo AreLuna</p>
+            <p class="text-sm opacity-75 mt-2">Versão 1.0.0 | Servidor: localhost:3001</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-6 mt-8">
+        <!-- Gerador Principal -->
+        <div class="text-center mb-12">
+            <a href="/qr-generator" class="card generator-card rounded-2xl p-8 shadow-xl text-center block no-underline text-inherit max-w-md mx-auto transform hover:scale-105 transition-all duration-300">
+                <div class="areluna-gradient rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-qrcode text-4xl text-white"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-3">Gerador de QR Code</h2>
+                <p class="text-gray-600 mb-6">Sistema unificado para gerar QR codes de inventário</p>
+                <div class="btn-primary text-white px-6 py-3 rounded-lg inline-block font-semibold">
+                    <i class="fas fa-arrow-right mr-2"></i>Começar
+                </div>
+            </a>
+        </div>
+
+        <!-- Informações do Sistema -->
+        <div class="grid md:grid-cols-2 gap-6">
+            <div class="card rounded-2xl p-6 shadow-xl">
+                <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-info-circle text-blue-600 mr-3"></i>
+                    Sobre o Sistema
+                </h3>
+                <div class="space-y-3 text-gray-600">
+                    <p><strong>Versão:</strong> 1.0.0</p>
+                    <p><strong>Servidor:</strong> Node.js + Express</p>
+                    <p><strong>Porta:</strong> 3001 (fixa)</p>
+                    <p><strong>Empresa:</strong> Grupo AreLuna</p>
+                    <p><strong>Funcionalidades:</strong></p>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>Geração de QR Codes especializados</li>
+                        <li>Formulários dinâmicos por categoria</li>
+                        <li>URLs únicas para cada item</li>
+                        <li>Sistema de preview em tempo real</li>
+                        <li>Formatação portuguesa (Euro, datas)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card rounded-2xl p-6 shadow-xl">
+                <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-cogs text-green-600 mr-3"></i>
+                    Status do Servidor
+                </h3>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600">Estado:</span>
+                        <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+                            <i class="fas fa-circle text-green-500 mr-1"></i>Online
+                        </span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600">URL Base:</span>
+                        <code class="bg-gray-100 px-2 py-1 rounded text-sm">http://localhost:3001</code>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600">Ambiente:</span>
+                        <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">Development</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-gray-600">Uptime:</span>
+                        <span id="uptime" class="text-gray-800 font-mono text-sm">Calculando...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instruções de Uso -->
+        <div class="card rounded-2xl p-6 shadow-xl mt-6">
+            <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-book text-amber-600 mr-3"></i>
+                Como Usar
+            </h3>
+            <div class="grid md:grid-cols-2 gap-6 text-gray-600">
+                <div>
+                    <h4 class="font-semibold text-gray-800 mb-2">Passos Básicos:</h4>
+                    <ol class="list-decimal list-inside space-y-2">
+                        <li>Escolha o tipo de gerador apropriado</li>
+                        <li>Preencha os dados obrigatórios do item</li>
+                        <li>Visualize o preview dos dados</li>
+                        <li>Gere o QR Code com URL única</li>
+                        <li>Baixe ou imprima a etiqueta</li>
+                    </ol>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-gray-800 mb-2">Funcionalidades:</h4>
+                    <ul class="list-disc list-inside space-y-2">
+                        <li>Formulários especializados por categoria</li>
+                        <li>Validação automática de campos</li>
+                        <li>Preview em tempo real</li>
+                        <li>Upload de documentos e fotos</li>
+                        <li>Histórico e sugestões inteligentes</li>
+                        <li>Impressão de etiquetas</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="glass-effect text-white text-center p-6 mt-12">
+        <div class="container mx-auto">
+            <p class="text-lg font-semibold">&copy; 2024 Grupo AreLuna</p>
+            <p class="text-sm opacity-75 mt-1">Sistema de Geração de QR Code para Inventário Patrimonial</p>
+            <div class="flex justify-center space-x-4 mt-4 text-sm opacity-75">
+                <span>Versão 1.0.0</span>
+                <span>•</span>
+                <span>Node.js + Express</span>
+                <span>•</span>
+                <span>Porta 3001</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Calcular uptime do servidor
+        const startTime = Date.now();
+        
+        function updateUptime() {
+            const uptime = Date.now() - startTime;
+            const seconds = Math.floor(uptime / 1000) % 60;
+            const minutes = Math.floor(uptime / (1000 * 60)) % 60;
+            const hours = Math.floor(uptime / (1000 * 60 * 60));
+            
+            document.getElementById('uptime').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        // Atualizar uptime a cada segundo
+        setInterval(updateUptime, 1000);
+        updateUptime();
+
+        // Adicionar efeitos de hover aos cards (agora links)
+        document.querySelectorAll('.generator-card').forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-8px) scale(1.02)';
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0) scale(1)';
+            });
+        });
+
+        // Log para debug - verificar se os links estão funcionando
+        document.querySelectorAll('a[href]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                console.log('Link clicado:', this.href);
+                console.log('Destino:', this.getAttribute('href'));
+            });
+        });
+    </script>
+</body>
+</html>

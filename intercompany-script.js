@@ -3,11 +3,13 @@ class InterCompanyPlatform {
         this.currentPage = 'dashboard';
         this.sidebarCollapsed = false;
         this.mockData = this.generateMockData();
+        this.toastContainer = null;
         this.init();
     }
 
     init() {
         this.setupEventListeners();
+        this.createToastContainer();
         this.loadPage('dashboard');
         this.updatePageTitle('Dashboard', 'Visão geral da automação intercompany');
     }
@@ -40,6 +42,82 @@ class InterCompanyPlatform {
                 this.closeModal(e.target.id);
             }
         });
+    }
+
+    // Toast Notification System
+    createToastContainer() {
+        if (!this.toastContainer) {
+            this.toastContainer = document.createElement('div');
+            this.toastContainer.className = 'toast-container';
+            document.body.appendChild(this.toastContainer);
+        }
+    }
+
+    showToast(title, message, type = 'info', duration = 4000) {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        
+        const iconMap = {
+            success: 'fas fa-check-circle',
+            warning: 'fas fa-exclamation-triangle',
+            error: 'fas fa-exclamation-circle',
+            info: 'fas fa-info-circle'
+        };
+
+        toast.innerHTML = `
+            <div class="toast-icon">
+                <i class="${iconMap[type] || iconMap.info}"></i>
+            </div>
+            <div class="toast-content">
+                <div class="toast-title">${title}</div>
+                <div class="toast-message">${message}</div>
+            </div>
+            <button class="toast-close" onclick="this.parentElement.remove()">
+                <i class="fas fa-times"></i>
+            </button>
+        `;
+
+        this.toastContainer.appendChild(toast);
+
+        // Auto remove
+        setTimeout(() => {
+            if (toast.parentElement) {
+                toast.style.animation = 'slideOutRight 0.3s ease-out';
+                setTimeout(() => toast.remove(), 300);
+            }
+        }, duration);
+    }
+
+    // Loading States
+    showLoading(element, text = 'Carregando...') {
+        const overlay = document.createElement('div');
+        overlay.className = 'loading-overlay';
+        overlay.innerHTML = `
+            <div class="loading-content">
+                <div class="loading-spinner lg"></div>
+                <span>${text}</span>
+            </div>
+        `;
+        
+        element.style.position = 'relative';
+        element.appendChild(overlay);
+        return overlay;
+    }
+
+    hideLoading(overlay) {
+        if (overlay && overlay.parentElement) {
+            overlay.remove();
+        }
+    }
+
+    setButtonLoading(button, loading = true) {
+        if (loading) {
+            button.classList.add('loading');
+            button.disabled = true;
+        } else {
+            button.classList.remove('loading');
+            button.disabled = false;
+        }
     }
 
     toggleSidebar() {
@@ -297,15 +375,10 @@ class InterCompanyPlatform {
                             <p class="card-subtitle">Gestão completa de pedidos intercompany</p>
                         </div>
                         <div style="display: flex; gap: 1rem;">
-                            <select class="form-select" style="width: auto;">
-                                <option>Todos os Status</option>
-                                <option>Novo</option>
-                                <option>Enviado</option>
-                                <option>Confirmado</option>
-                                <option>Em Entrega</option>
-                                <option>Entregue</option>
-                                <option>Faturado</option>
-                            </select>
+                            <button class="export-btn" onclick="app.exportRequests()">
+                                <i class="fas fa-download"></i>
+                                Exportar CSV
+                            </button>
                             <button class="btn btn-primary" onclick="app.openNewRequestModal()">
                                 <i class="fas fa-plus"></i>
                                 Novo Pedido
@@ -314,6 +387,34 @@ class InterCompanyPlatform {
                     </div>
                 </div>
                 <div class="card-body">
+                    <!-- Search and Filter Bar -->
+                    <div class="search-filter-bar">
+                        <div class="search-input">
+                            <i class="fas fa-search search-icon"></i>
+                            <input type="text" id="requestSearch" placeholder="Buscar por ID, empresa, fornecedor..." onkeyup="app.filterRequests()">
+                        </div>
+                        <div class="filter-select">
+                            <select id="statusFilter" onchange="app.filterRequests()">
+                                <option value="">Todos os Status</option>
+                                <option value="Novo">Novo</option>
+                                <option value="Enviado">Enviado</option>
+                                <option value="Confirmado">Confirmado</option>
+                                <option value="Em Entrega">Em Entrega</option>
+                                <option value="Entregue">Entregue</option>
+                                <option value="Faturado">Faturado</option>
+                            </select>
+                        </div>
+                        <div class="filter-select">
+                            <select id="companyFilter" onchange="app.filterRequests()">
+                                <option value="">Todas as Empresas</option>
+                                <option value="Instituto AreLuna">Instituto AreLuna</option>
+                                <option value="Pinklegion">Pinklegion</option>
+                                <option value="ProStoral">ProStoral</option>
+                                <option value="Papagaio Fotogénico">Papagaio Fotogénico</option>
+                            </select>
+                        </div>
+                    </div>
+                    
                     <div class="table-container">
                         <table class="table">
                             <thead>
@@ -328,32 +429,121 @@ class InterCompanyPlatform {
                                     <th>Ações</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                ${this.mockData.requests.map(request => `
-                                    <tr>
-                                        <td><strong>${request.requestId}</strong></td>
-                                        <td>${request.empresaSolicitante}</td>
-                                        <td>${request.fornecedor}</td>
-                                        <td><code>${request.centroCusto}</code></td>
-                                        <td><span class="badge badge-${this.getStatusColor(request.estado)}">${request.estado}</span></td>
-                                        <td>${request.dataCriacao}</td>
-                                        <td>€${request.valorTotal}</td>
-                                        <td>
-                                            <button class="btn btn-sm btn-secondary" title="Ver Detalhes">
-                                                <i class="fas fa-eye"></i>
-                                            </button>
-                                            <button class="btn btn-sm btn-primary" title="Processar">
-                                                <i class="fas fa-play"></i>
-                                            </button>
-                                        </td>
-                                    </tr>
-                                `).join('')}
+                            <tbody id="requestsTableBody">
+                                ${this.renderRequestsTable(this.mockData.requests)}
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
         `;
+    }
+
+    renderRequestsTable(requests) {
+        return requests.map(request => `
+            <tr>
+                <td><strong>${request.requestId}</strong></td>
+                <td>${request.empresaSolicitante}</td>
+                <td>${request.fornecedor}</td>
+                <td><code>${request.centroCusto}</code></td>
+                <td><span class="badge badge-${this.getStatusColor(request.estado)}">${request.estado}</span></td>
+                <td>${request.dataCriacao}</td>
+                <td><span class="monetary-value ${this.getMonetaryClass(request.valorTotal)}">€${request.valorTotal}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-secondary" title="Ver Detalhes" onclick="app.viewRequestDetails('${request.requestId}')">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    <button class="btn btn-sm btn-primary" title="Editar" onclick="app.editRequest('${request.requestId}')">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    filterRequests() {
+        const searchTerm = document.getElementById('requestSearch').value.toLowerCase();
+        const statusFilter = document.getElementById('statusFilter').value;
+        const companyFilter = document.getElementById('companyFilter').value;
+
+        const filteredRequests = this.mockData.requests.filter(request => {
+            const matchesSearch = !searchTerm || 
+                request.requestId.toLowerCase().includes(searchTerm) ||
+                request.empresaSolicitante.toLowerCase().includes(searchTerm) ||
+                request.fornecedor.toLowerCase().includes(searchTerm);
+
+            const matchesStatus = !statusFilter || request.estado === statusFilter;
+            const matchesCompany = !companyFilter || request.empresaSolicitante === companyFilter;
+
+            return matchesSearch && matchesStatus && matchesCompany;
+        });
+
+        document.getElementById('requestsTableBody').innerHTML = this.renderRequestsTable(filteredRequests);
+    }
+
+    getMonetaryClass(value) {
+        const numValue = parseFloat(value.replace(/[^\d.-]/g, ''));
+        if (numValue > 10000) return 'highlight';
+        if (numValue > 5000) return 'positive';
+        return '';
+    }
+
+    exportRequests() {
+        const button = event.target.closest('.export-btn');
+        this.setButtonLoading(button, true);
+        
+        setTimeout(() => {
+            const csv = this.generateRequestsCSV();
+            this.downloadCSV(csv, 'pedidos_intercompany.csv');
+            this.setButtonLoading(button, false);
+            this.showToast('Exportação Concluída', 'Relatório de pedidos exportado com sucesso!', 'success');
+        }, 1500);
+    }
+
+    generateRequestsCSV() {
+        const headers = ['Request ID', 'Empresa Solicitante', 'Fornecedor', 'Centro Custo', 'Status', 'Data Criação', 'Valor Total'];
+        const rows = this.mockData.requests.map(request => [
+            request.requestId,
+            request.empresaSolicitante,
+            request.fornecedor,
+            request.centroCusto,
+            request.estado,
+            request.dataCriacao,
+            request.valorTotal
+        ]);
+
+        return [headers, ...rows]
+            .map(row => row.map(field => `"${field}"`).join(','))
+            .join('\n');
+    }
+
+    downloadCSV(csv, filename) {
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', filename);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    viewRequestDetails(requestId) {
+        const request = this.mockData.requests.find(r => r.requestId === requestId);
+        if (request) {
+            this.showToast(
+                `Detalhes do Pedido ${requestId}`,
+                `Empresa: ${request.empresaSolicitante}<br>Fornecedor: ${request.fornecedor}<br>Valor: €${request.valorTotal}<br>Status: ${request.estado}`,
+                'info',
+                6000
+            );
+        }
+    }
+
+    editRequest(requestId) {
+        this.showToast('Edição de Pedido', `Abrindo editor para o pedido ${requestId}...`, 'info');
+        // Aqui seria implementada a lógica de edição
     }
 
     loadWorkflows(container) {

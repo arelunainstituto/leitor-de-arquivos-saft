@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de QR Code - Sistema de Inventário</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="easy.qrcode.min.js"></script>
+
+    <script>
+    // Verificar carregamento da biblioteca
+    window.addEventListener('load', function() {
+        if (typeof QRCode === 'undefined') {
+            console.error('❌ EasyQRCode não carregou!');
+            alert('ERRO: Biblioteca QR Code não disponível. Verifique a instalação.');
+        } else {
+            console.log('✅ EasyQRCode carregado com sucesso');
+        }
+    });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/uuid@9.0.0/dist/umd/uuidv4.min.js"></script>
+    <style>
+        .areluna-gradient {
+            background: linear-gradient(135deg, #1e40af 0%, #f59e0b 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .status-online { color: #10b981; }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+        }
+        #qrcode-container {
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .field-error {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
+        }
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .success-message {
+            color: #10b981;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .preview-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border: 2px solid #cbd5e1;
+        }
+        .upload-area {
+            border: 2px dashed #cbd5e1;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            border-color: #3b82f6;
+            background-color: #f8fafc;
+        }
+        .upload-area.dragover {
+            border-color: #10b981;
+            background-color: #f0fdf4;
+        }
+        .suggestion-item {
+            cursor: pointer;
+            transition: all 0.2s ease;
+            padding: 0.5rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .suggestion-item:hover {
+            background-color: #f3f4f6;
+        }
+        .toast {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-left: 4px solid #10b981;
+            animation: slideIn 0.3s ease-out;
+        }
+        .toast.error {
+            border-left-color: #ef4444;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        /* Mobile Optimizations */
+        @media (max-width: 768px) {
+            .mobile-btn {
+                padding: 1rem 1.5rem;
+                font-size: 1.1rem;
+                min-height: 3rem;
+            }
+            .mobile-input {
+                padding: 0.875rem;
+                font-size: 1rem;
+                min-height: 3rem;
+            }
+            .mobile-card {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-900 via-blue-800 to-amber-600 min-h-screen">
+    <!-- Header -->
+    <header class="glass-effect text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <i class="fas fa-qrcode text-2xl text-amber-400"></i>
+                <h1 class="text-xl md:text-2xl font-bold">Gerador de QR Code</h1>
+            </div>
+            <div class="flex items-center space-x-2 md:space-x-4">
+                <button onclick="window.location.href='inventory.html'" class="bg-blue-600 hover:bg-blue-700 px-3 py-2 md:px-4 rounded-lg transition-colors text-sm md:text-base">
+                    <i class="fas fa-arrow-left mr-1 md:mr-2"></i><span class="hidden sm:inline">Voltar</span>
+                </button>
+                <button onclick="window.location.href='../index.html'" class="bg-amber-500 hover:bg-amber-600 px-3 py-2 md:px-4 rounded-lg transition-colors text-sm md:text-base">
+                    <i class="fas fa-home mr-1 md:mr-2"></i><span class="hidden sm:inline">Portal</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 md:p-6">
+        <div class="grid lg:grid-cols-2 gap-4 md:gap-6">
+            <!-- Formulário de Entrada -->
+            <div class="card rounded-2xl p-4 md:p-6 shadow-xl mobile-card">
+                <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 md:mb-6 flex items-center">
+                    <i class="fas fa-edit text-blue-600 mr-3"></i>
+                    Dados do Item
+                </h2>
+                
+                <form id="qr-form" class="space-y-4">
+                    <!-- Nome do Item -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Nome do Item *</label>
+                        <input type="text" id="item-name" required 
+                               class="w-full px-3 py-2 md:mobile-input border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="Ex: Notebook Dell Inspiron"
+                               oninput="validateField(this); updatePreview(); checkSuggestions(this.value)">
+                        <div id="item-name-error" class="error-message hidden"></div>
+                        <div id="suggestions-container" class="mt-2 bg-white border border-gray-200 rounded-lg shadow-lg hidden max-h-40 overflow-y-auto"></div>
+                    </div>
+
+                    <!-- Empresa -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Empresa *</label>
+                        <select id="item-company" required
+                                class="w-full px-3 py-2 md:mobile-input border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                onchange="validateField(this); updatePreview()">
+                            <option value="">Selecione a empresa</option>
+                            <option value="Instituto AreLuna">Instituto AreLuna</option>
+                            <option value="Pinklegion">Pinklegion</option>
+                            <option value="ProStoral">ProStoral</option>
+                            <option value="Papagaio Fotogénico">Papagaio Fotogénico</option>
+                            <option value="Nuvens Autóctones">Nuvens Autóctones</option>
+                            <option value="Vespasian Ventures">Vespasian Ventures (Holding)</option>
+                        </select>
+                        <div id="item-company-error" class="error-message hidden"></div>
+                    </div>
+                    
+                    <!-- Código do Item -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Código do Item</label>
+                        <div class="flex space-x-2">
+                            <input type="text" id="item-code" 
+                                   class="flex-1 px-3 py-2 md:mobile-input border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                   placeholder="Ex: NB-001"
+                                   oninput="updatePreview()">
+                            <button type="button" onclick="generateAutoCode()" 
+                                    class="bg-gray-500 hover:bg-gray-600 text-white px-3 py-2 rounded-lg transition-colors text-sm">
+                                <i class="fas fa-magic"></i>
+                            </button>
+                        </div>
+                        <div class="success-message text-xs mt-1">Deixe vazio para gerar automaticamente</div>
+                    </div>
+                    
+                    <!-- Categoria -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Categoria *</label>
+                        <select id="item-category" required
+                                class="w-full px-3 py-2 md:mobile-input border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                onchange="validateField(this); updatePreview()">
+                            <option value="">Selecione uma categoria</option>
+                            <option value="Equipamento">Equipamento</option>
+                            <option value="Mobiliário">Mobiliário</option>
+                            <option value="Veículo">Veículo</option>
+                            <option value="Eletrônico">Eletrônico</option>
+                            <option value="Ferramenta">Ferramenta</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                        <div id="item-category-error" class="error-message hidden"></div>
+                    </div>
+                    
+                    <!-- Localização -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Localização *</label>
+                        <input type="text" id="item-location" required
+                               class="w-full px-3 py-2 md:mobile-input border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="Ex: Sala 101, Andar 2"
+                               oninput="validateField(this); updatePreview()">
+                        <div id="item-location-error" class="error-message hidden"></div>
+                    </div>
+                    
+                    <!-- Status -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                        <select id="item-status" 
+                                class="w-full px-3 py-2 md:mobile-input border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                onchange="updatePreview()">
+                            <option value="active">Ativo</option>
+                            <option value="maintenance">Manutenção</option>
+                            <option value="inactive">Inativo</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Valor -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Valor (€)</label>
+                        <input type="number" id="item-value" step="0.01" min="0"
+                               class="w-full px-3 py-2 md:mobile-input border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="Ex: 2500.00"
+                               oninput="updatePreview()">
+                    </div>
+
+                    <!-- Upload de Arquivos -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Fotos/Documentos</label>
+                        <div id="upload-area" class="upload-area rounded-lg p-4 text-center cursor-pointer"
+                             onclick="document.getElementById('file-input').click()"
+                             ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+                            <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                            <p class="text-gray-600">Clique ou arraste arquivos aqui</p>
+                            <p class="text-xs text-gray-500 mt-1">Máx. 5MB por arquivo</p>
+                        </div>
+                        <input type="file" id="file-input" multiple accept="image/*,.pdf,.doc,.docx" class="hidden" onchange="handleFileSelect(event)">
+                        <div id="file-list" class="mt-2 space-y-1"></div>
+                    </div>
+                    
+                    <div class="pt-4">
+                        <button type="submit" id="generate-btn" class="w-full btn-primary text-white py-3 px-4 rounded-lg hover:opacity-90 transition-opacity font-semibold mobile-btn" disabled>
+                            <i class="fas fa-qrcode mr-2"></i>
+                            Gerar QR Code
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Preview e Download -->
+            <div class="card rounded-2xl p-4 md:p-6 shadow-xl mobile-card">
+                <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 md:mb-6 flex items-center">
+                    <i class="fas fa-eye text-green-600 mr-3"></i>
+                    Preview do QR Code
+                </h2>
+                
+                <!-- Preview dos Dados -->
+                <div id="data-preview" class="preview-card rounded-lg p-4 mb-4 hidden">
+                    <h3 class="font-semibold text-gray-800 mb-2 flex items-center">
+                        <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+                        Preview dos Dados
+                    </h3>
+                    <div id="preview-details" class="text-sm text-gray-600 space-y-1"></div>
+                </div>
+                
+                <!-- QR Code Display -->
+                <div id="qrcode-container" class="bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg mb-6">
+                    <div class="text-center text-gray-500 p-8">
+                        <i class="fas fa-qrcode text-4xl mb-2"></i>
+                        <p>Preencha os dados obrigatórios para gerar o QR Code</p>
+                    </div>
+                </div>
+                
+                <!-- URL do Item -->
+                <div id="item-url" class="bg-green-50 rounded-lg p-4 mb-4 hidden">
+                    <h3 class="font-semibold text-gray-800 mb-2 flex items-center">
+                        <i class="fas fa-link text-green-600 mr-2"></i>
+                        URL do Item
+                    </h3>
+                    <div class="flex items-center space-x-2">
+                        <input type="text" id="item-url-input" readonly 
+                               class="flex-1 px-3 py-2 bg-white border border-gray-300 rounded text-sm">
+                        <button onclick="copyURL()" class="btn-success text-white px-3 py-2 rounded text-sm">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Botões de Ação -->
+                <div id="action-buttons" class="space-y-3 hidden">
+                    <button onclick="downloadQRCode()" class="w-full btn-secondary text-white py-2 px-4 rounded-lg hover:opacity-90 transition-opacity mobile-btn">
+                        <i class="fas fa-download mr-2"></i>
+                        Baixar QR Code (PNG)
+                    </button>
+                    
+                    <button onclick="printQRCode()" class="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg transition-colors mobile-btn">
+                        <i class="fas fa-print mr-2"></i>
+                        Imprimir Etiqueta
+                    </button>
+                    
+                    <button onclick="generateNew()" class="w-full bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-lg transition-colors mobile-btn">
+                        <i class="fas fa-plus mr-2"></i>
+                        Gerar Novo QR Code
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instruções Melhoradas -->
+        <div class="card rounded-2xl p-4 md:p-6 shadow-xl mt-6">
+            <h2 class="text-lg md:text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-info-circle text-blue-600 mr-3"></i>
+                Como Usar o Sistema
+            </h2>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 text-sm text-gray-600">
+                <div class="text-center">
+                    <div class="bg-blue-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-edit text-blue-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">1. Preencher Dados</h3>
+                    <p>Insira as informações do item. Campos marcados com * são obrigatórios.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-green-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-qrcode text-green-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">2. Gerar QR Code</h3>
+                    <p>O QR Code é gerado automaticamente com uma URL única para o item.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-amber-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-mobile-alt text-amber-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">3. Escanear QR Code</h3>
+                    <p>Ao escanear, o usuário acessa uma página dedicada com todas as informações do item.</p>
+                </div>
+                <div class="text-center">
+                    <div class="bg-purple-100 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-cogs text-purple-600"></i>
+                    </div>
+                    <h3 class="font-semibold mb-2">4. Gerenciar Item</h3>
+                    <p>Na página do item é possível solicitar manutenção, reportar problemas e ver histórico.</p>
+                </div>
+            </div>
+            
+            <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                <h4 class="font-semibold text-gray-800 mb-2">O que acontece após escanear o QR Code?</h4>
+                <ul class="text-sm text-gray-600 space-y-1">
+                    <li>• <strong>Acesso instantâneo:</strong> Página dedicada com informações completas do item</li>
+                    <li>• <strong>Histórico completo:</strong> Movimentações, manutenções e alterações</li>
+                    <li>• <strong>Documentos anexos:</strong> Fotos, manuais e certificados</li>
+                    <li>• <strong>Ações rápidas:</strong> Solicitar manutenção ou reportar problemas</li>
+                    <li>• <strong>Rastreabilidade:</strong> Localização atual e responsável</li>
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="glass-effect text-white text-center p-4 mt-8">
+        <p>&copy; 2024 Grupo AreLuna - Gerador de QR Code</p>
+        <p class="text-sm opacity-80">Sistema de Inventário Patrimonial</p>
+    </footer>
+
+    <script>
+        let currentQRData = null;
+        let currentCanvas = null;
+        let uploadedFiles = [];
+        let itemHistory = JSON.parse(localStorage.getItem('qr_item_history') || '[]');
+
+        // Validação de campos
+        function validateField(field) {
+            const value = field.value.trim();
+            const fieldId = field.id;
+            const errorElement = document.getElementById(fieldId + '-error');
+            
+            let isValid = true;
+            let errorMessage = '';
+            
+            if (field.required && !value) {
+                isValid = false;
+                errorMessage = 'Este campo é obrigatório';
+            }
+            
+            if (isValid) {
+                field.classList.remove('field-error');
+                errorElement.classList.add('hidden');
+            } else {
+                field.classList.add('field-error');
+                errorElement.textContent = errorMessage;
+                errorElement.classList.remove('hidden');
+            }
+            
+            updateGenerateButton();
+            return isValid;
+        }
+
+        // Atualizar botão de gerar
+        function updateGenerateButton() {
+            const requiredFields = ['item-name', 'item-company', 'item-category', 'item-location'];
+            const allValid = requiredFields.every(fieldId => {
+                const field = document.getElementById(fieldId);
+                return field.value.trim() !== '';
+            });
+            
+            const generateBtn = document.getElementById('generate-btn');
+            generateBtn.disabled = !allValid;
+            
+            if (allValid) {
+                generateBtn.classList.remove('opacity-50');
+            } else {
+                generateBtn.classList.add('opacity-50');
+            }
+        }
+
+        // Preview em tempo real
+        function updatePreview() {
+            const name = document.getElementById('item-name').value.trim();
+            const company = document.getElementById('item-company').value;
+            const category = document.getElementById('item-category').value;
+            const location = document.getElementById('item-location').value.trim();
+            const status = document.getElementById('item-status').value;
+            const value = document.getElementById('item-value').value;
+            const code = document.getElementById('item-code').value.trim();
+            
+            if (name && company && category && location) {
+                const previewContainer = document.getElementById('data-preview');
+                const previewDetails = document.getElementById('preview-details');
+                
+                const statusText = {
+                    'active': 'Ativo',
+                    'maintenance': 'Manutenção',
+                    'inactive': 'Inativo'
+                };
+                
+                previewDetails.innerHTML = `
+                    <div><strong>Nome:</strong> ${name}</div>
+                    <div><strong>Empresa:</strong> ${company}</div>
+                    <div><strong>Código:</strong> ${code || 'Será gerado automaticamente'}</div>
+                    <div><strong>Categoria:</strong> ${category}</div>
+                    <div><strong>Localização:</strong> ${location}</div>
+                    <div><strong>Status:</strong> ${statusText[status]}</div>
+                    ${value ? `<div><strong>Valor:</strong> €${parseFloat(value).toLocaleString('pt-PT', { minimumFractionDigits: 2 })}</div>` : ''}
+                `;
+                
+                previewContainer.classList.remove('hidden');
+            } else {
+                document.getElementById('data-preview').classList.add('hidden');
+            }
+        }
+
+        // Sugestões de nomes
+        function checkSuggestions(value) {
+            if (value.length < 2) {
+                document.getElementById('suggestions-container').classList.add('hidden');
+                return;
+            }
+            
+            const suggestions = itemHistory
+                .filter(item => item.name.toLowerCase().includes(value.toLowerCase()))
+                .slice(0, 5);
+            
+            if (suggestions.length > 0) {
+                const container = document.getElementById('suggestions-container');
+                container.innerHTML = suggestions.map(item => `
+                    <div class="suggestion-item" onclick="selectSuggestion('${item.name}', '${item.category}', '${item.location}')">
+                        <div class="font-medium">${item.name}</div>
+                        <div class="text-xs text-gray-500">${item.category} - ${item.location}</div>
+                    </div>
+                `).join('');
+                container.classList.remove('hidden');
+            } else {
+                document.getElementById('suggestions-container').classList.add('hidden');
+            }
+        }
+
+        // Selecionar sugestão
+        function selectSuggestion(name, category, location) {
+            document.getElementById('item-name').value = name;
+            document.getElementById('item-category').value = category;
+            document.getElementById('item-location').value = location;
+            document.getElementById('suggestions-container').classList.add('hidden');
+            updatePreview();
+            updateGenerateButton();
+        }
+
+        // Gerar código automático
+        function generateAutoCode() {
+            const category = document.getElementById('item-category').value;
+            if (!category) {
+                showToast('Selecione uma categoria primeiro', 'error');
+                return;
+            }
+            
+            const prefix = category.substring(0, 2).toUpperCase();
+            const timestamp = Date.now().toString().slice(-6);
+            const code = `${prefix}-${timestamp}`;
+            
+            document.getElementById('item-code').value = code;
+            updatePreview();
+            showToast('Código gerado automaticamente!', 'success');
+        }
+
+        // Upload de arquivos
+        function handleFileSelect(event) {
+            const files = Array.from(event.target.files);
+            processFiles(files);
+        }
+
+        function handleDrop(event) {
+            event.preventDefault();
+            const uploadArea = document.getElementById('upload-area');
+            uploadArea.classList.remove('dragover');
+            
+            const files = Array.from(event.dataTransfer.files);
+            processFiles(files);
+        }
+
+        function handleDragOver(event) {
+            event.preventDefault();
+            document.getElementById('upload-area').classList.add('dragover');
+        }
+
+        function handleDragLeave(event) {
+            event.preventDefault();
+            document.getElementById('upload-area').classList.remove('dragover');
+        }
+
+        function processFiles(files) {
+            const fileList = document.getElementById('file-list');
+            
+            files.forEach(file => {
+                if (file.size > 5 * 1024 * 1024) {
+                    showToast(`Arquivo ${file.name} é muito grande (máx. 5MB)`, 'error');
+                    return;
+                }
+                
+                uploadedFiles.push(file);
+                
+                const fileItem = document.createElement('div');
+                fileItem.className = 'flex items-center justify-between bg-gray-100 p-2 rounded text-sm';
+                fileItem.innerHTML = `
+                    <div class="flex items-center">
+                        <i class="fas fa-file text-gray-500 mr-2"></i>
+                        <span>${file.name}</span>
+                        <span class="text-gray-400 ml-2">(${(file.size / 1024).toFixed(1)} KB)</span>
+                    </div>
+                    <button onclick="removeFile('${file.name}')" class="text-red-500 hover:text-red-700">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                fileList.appendChild(fileItem);
+            });
+            
+            showToast(`${files.length} arquivo(s) adicionado(s)`, 'success');
+        }
+
+        function removeFile(fileName) {
+            uploadedFiles = uploadedFiles.filter(file => file.name !== fileName);
+            const fileList = document.getElementById('file-list');
+            Array.from(fileList.children).forEach(item => {
+                if (item.textContent.includes(fileName)) {
+                    item.remove();
+                }
+            });
+        }
+
+        // Gerar dados estruturados para o QR Code
+        function generateQRData() {
+            const itemId = uuidv4();
+            const itemCode = document.getElementById('item-code').value || generateItemCode();
+            
+            const qrData = {
+                id: itemId,
+                code: itemCode,
+                name: document.getElementById('item-name').value,
+                company: document.getElementById('item-company').value,
+                category: document.getElementById('item-category').value,
+                location: document.getElementById('item-location').value,
+                status: document.getElementById('item-status').value,
+                value: parseFloat(document.getElementById('item-value').value) || 0,
+                url: `${window.location.origin}/patrimonio/${itemId}`,
+                timestamp: new Date().toISOString(),
+                files: uploadedFiles.map(f => f.name)
+            };
+            
+            return qrData;
+        }
+
+        function generateItemCode() {
+            const category = document.getElementById('item-category').value;
+            const prefix = category.substring(0, 2).toUpperCase();
+            const timestamp = Date.now().toString().slice(-6);
+            return `${prefix}-${timestamp}`;
+        }
+
+        // Gerar QR Code
+        async function generateQRCode() {
+            try {
+                console.log('🔍 Gerando QR code...');
+                
+                // Verificar se biblioteca carregou
+                if (typeof QRCode === 'undefined') {
+                    throw new Error('Biblioteca EasyQRCode não está carregada');
+                }
+                
+                const qrData = generateQRData();
+                currentQRData = qrData;
+                
+                if (!qrData.url || typeof qrData.url !== 'string') {
+                    throw new Error('URL inválida ou vazia');
+                }
+                
+                console.log('🔗 URL:', qrData.url);
+                
+                // Salvar no histórico
+                itemHistory.unshift({
+                    name: qrData.name,
+                    category: qrData.category,
+                    location: qrData.location,
+                    timestamp: qrData.timestamp
+                });
+                itemHistory = itemHistory.slice(0, 50); // Manter apenas os 50 mais recentes
+                localStorage.setItem('qr_item_history', JSON.stringify(itemHistory));
+                
+                const container = document.getElementById('qrcode-container');
+                if (!container) {
+                    throw new Error('Container #qrcode-container não encontrado');
+                }
+                
+                // Limpar QR code anterior
+                container.innerHTML = '';
+
+                // Criar novo QR code com EasyQRCodeJS
+                new QRCode(container, {
+                    text: qrData.url,
+                    width: 300,
+                    height: 300,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                
+                console.log('✅ QR code gerado com sucesso!');
+                
+                // Mostrar URL do item
+                displayItemURL(qrData.url);
+                
+                // Mostrar botões de ação
+                document.getElementById('action-buttons').classList.remove('hidden');
+                
+                // Atualizar código no formulário se foi gerado automaticamente
+                if (!document.getElementById('item-code').value) {
+                    document.getElementById('item-code').value = qrData.code;
+                }
+                
+                showToast('QR Code gerado com sucesso!', 'success');
+                
+            } catch (error) {
+                console.error('❌ Erro ao gerar QR code:', error);
+                console.error('❌ Stack:', error.stack);
+                alert('Erro ao gerar QR code: ' + error.message);
+                
+                const container = document.getElementById('qrcode-container');
+                if (container) {
+                    container.innerHTML = `
+                        <div class="text-center text-red-500 p-8">
+                            <i class="fas fa-exclamation-triangle text-4xl mb-2"></i>
+                            <p>Erro ao gerar QR Code</p>
+                            <p class="text-sm mt-2">${error.message}</p>
+                        </div>
+                    `;
+                }
+                showToast('Erro ao gerar QR Code: ' + error.message, 'error');
+            }
+        }
+
+        // Exibir URL do item
+        function displayItemURL(url) {
+            const urlContainer = document.getElementById('item-url');
+            const urlInput = document.getElementById('item-url-input');
+            
+            urlInput.value = url;
+            urlContainer.classList.remove('hidden');
+        }
+
+        // Copiar URL
+        function copyURL() {
+            const urlInput = document.getElementById('item-url-input');
+            urlInput.select();
+            document.execCommand('copy');
+            showToast('URL copiada para a área de transferência!', 'success');
+        }
+
+        // Baixar QR Code
+        function downloadQRCode() {
+            if (!currentCanvas) return;
+            
+            const link = document.createElement('a');
+            link.download = `qr-${currentQRData.code}-${currentQRData.id.slice(0, 8)}.png`;
+            link.href = currentCanvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast('QR Code baixado com sucesso!', 'success');
+        }
+
+        // Imprimir QR Code
+        function printQRCode() {
+            if (!currentCanvas) return;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                    <head>
+                        <title>Etiqueta QR Code - ${currentQRData.name}</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; text-align: center; margin: 20px; }
+                            .label { border: 2px solid #000; padding: 20px; display: inline-block; }
+                            .qr-code { margin: 10px 0; }
+                            .item-info { margin-top: 10px; font-size: 12px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="label">
+                            <h3>${currentQRData.name}</h3>
+                            <div class="qr-code">
+                                <img src="${currentCanvas.toDataURL()}" alt="QR Code">
+                            </div>
+                            <div class="item-info">
+                                <div><strong>Código:</strong> ${currentQRData.code}</div>
+                                <div><strong>Categoria:</strong> ${currentQRData.category}</div>
+                                <div><strong>Localização:</strong> ${currentQRData.location}</div>
+                            </div>
+                        </div>
+                    </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        // Gerar novo QR Code
+        function generateNew() {
+            // Limpar formulário
+            document.getElementById('qr-form').reset();
+            document.getElementById('item-category').value = 'Equipamento';
+            document.getElementById('item-status').value = 'active';
+            
+            // Limpar uploads
+            uploadedFiles = [];
+            document.getElementById('file-list').innerHTML = '';
+            
+            // Ocultar elementos
+            document.getElementById('data-preview').classList.add('hidden');
+            document.getElementById('item-url').classList.add('hidden');
+            document.getElementById('action-buttons').classList.add('hidden');
+            
+            // Resetar QR container
+            const container = document.getElementById('qrcode-container');
+            container.innerHTML = `
+                <div class="text-center text-gray-500 p-8">
+                    <i class="fas fa-qrcode text-4xl mb-2"></i>
+                    <p>Preencha os dados obrigatórios para gerar o QR Code</p>
+                </div>
+            `;
+            
+            currentQRData = null;
+            currentCanvas = null;
+            
+            updateGenerateButton();
+        }
+
+        // Sistema de notificações
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icon = type === 'success' ? 'check-circle' : 'exclamation-circle';
+            toast.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${icon} mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 4000);
+        }
+
+        // Event listeners
+        document.getElementById('qr-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            generateQRCode();
+        });
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            updateGenerateButton();
+            
+            // Fechar sugestões ao clicar fora
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('#suggestions-container') && !e.target.closest('#item-name')) {
+                    document.getElementById('suggestions-container').classList.add('hidden');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

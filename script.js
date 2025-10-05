@@ -16,9 +16,11 @@ class ProthesisLabApp {
     }
 
     setupEventListeners() {
-        // Toggle sidebar
+        // Toggle sidebar (only if element exists)
         const sidebarToggle = document.getElementById('sidebarToggle');
-        sidebarToggle.addEventListener('click', () => this.toggleSidebar());
+        if (sidebarToggle) {
+            sidebarToggle.addEventListener('click', () => this.toggleSidebar());
+        }
 
         // Navigation links
         const navLinks = document.querySelectorAll('.nav-link');
@@ -44,7 +46,7 @@ class ProthesisLabApp {
         const sidebar = document.getElementById('sidebar');
         const sidebarToggle = document.getElementById('sidebarToggle');
         
-        if (window.innerWidth <= 1024) {
+        if (window.innerWidth <= 1024 && sidebarToggle && sidebar) {
             sidebarToggle.addEventListener('click', () => {
                 sidebar.classList.toggle('mobile-open');
             });
@@ -56,7 +58,11 @@ class ProthesisLabApp {
         document.querySelectorAll('.nav-item').forEach(item => {
             item.classList.remove('active');
         });
-        document.querySelector(`[data-page="${pageName}"]`).parentElement.classList.add('active');
+        
+        const navElement = document.querySelector(`[data-page="${pageName}"]`);
+        if (navElement && navElement.parentElement) {
+            navElement.parentElement.classList.add('active');
+        }
 
         // Hide all pages
         document.querySelectorAll('.page-content').forEach(page => {
@@ -65,7 +71,9 @@ class ProthesisLabApp {
 
         // Show selected page
         const targetPage = document.getElementById(`${pageName}-page`);
-        targetPage.classList.remove('hidden');
+        if (targetPage) {
+            targetPage.classList.remove('hidden');
+        }
 
         // Update header
         this.updateHeader(pageName);
@@ -126,7 +134,8 @@ class ProthesisLabApp {
                 contentArea.innerHTML = this.getRelatoriosContent();
                 break;
             case 'pacientes':
-                contentArea.innerHTML = this.getPacientesContent();
+                // Carregar página dedicada de pacientes
+                this.loadPatientsPage();
                 break;
             case 'estoque':
                 contentArea.innerHTML = this.getEstoqueContent();
@@ -144,6 +153,32 @@ class ProthesisLabApp {
                 contentArea.innerHTML = this.getConfiguracoesContent();
                 break;
         }
+    }
+
+    loadPatientsPage() {
+        // Carregar a página dedicada de pacientes
+        fetch('./pages/patients.html')
+            .then(response => response.text())
+            .then(html => {
+                document.getElementById('pacientes-page').innerHTML = html;
+                
+                // Carregar o script de pacientes
+                const script = document.createElement('script');
+                script.src = './pages/patients.js';
+                script.onload = () => {
+                    console.log('Módulo de pacientes carregado com sucesso');
+                };
+                document.head.appendChild(script);
+            })
+            .catch(error => {
+                console.error('Erro ao carregar página de pacientes:', error);
+                document.getElementById('pacientes-page').innerHTML = `
+                    <div class="error-message">
+                        <h3>Erro ao carregar módulo de pacientes</h3>
+                        <p>Tente recarregar a página.</p>
+                    </div>
+                `;
+            });
     }
 
     getDashboardContent() {

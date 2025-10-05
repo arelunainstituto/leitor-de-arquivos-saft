@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de QR Code - Sistema de Inventário</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="easy.qrcode.min.js"></script>
+
+    <script>
+    // Verificar carregamento da biblioteca
+    window.addEventListener('load', function() {
+        if (typeof QRCode === 'undefined') {
+            console.error('❌ EasyQRCode não carregou!');
+            alert('ERRO: Biblioteca QR Code não disponível. Verifique a instalação.');
+        } else {
+            console.log('✅ EasyQRCode carregado com sucesso');
+        }
+    });
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/uuid/8.3.2/uuid.min.js"></script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <style>
+        .areluna-gradient {
+            background: linear-gradient(135deg, #1e40af 0%, #f59e0b 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+        }
+        #qrcode-container {
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .category-tab {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .category-tab.active {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            color: white;
+        }
+        .category-tab:not(.active):hover {
+            background: rgba(59, 130, 246, 0.1);
+        }
+        .form-section {
+            display: none;
+        }
+        .form-section.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="min-h-screen areluna-gradient">
+    <!-- Header -->
+    <header class="glass-effect shadow-lg">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="bg-white rounded-full p-2">
+                        <i class="fas fa-qrcode text-2xl text-blue-600"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-white">Gerador de QR Code</h1>
+                        <p class="text-blue-100">Sistema de Inventário - Grupo AreLuna</p>
+                    </div>
+                </div>
+                <a href="/" class="bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-4 py-2 rounded-lg transition-all">
+                    <i class="fas fa-home mr-2"></i>Início
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-6 mt-8">
+        <div class="max-w-6xl mx-auto">
+            <!-- Category Selector -->
+            <div class="card rounded-2xl p-6 shadow-xl mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Selecione o Tipo de Item</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="category-tab active rounded-xl p-4 text-center" data-category="geral">
+                        <i class="fas fa-boxes text-2xl mb-2 block"></i>
+                        <span class="font-semibold">Geral</span>
+                    </div>
+                    <div class="category-tab rounded-xl p-4 text-center" data-category="veiculos">
+                        <i class="fas fa-car text-2xl mb-2 block"></i>
+                        <span class="font-semibold">Veículos</span>
+                    </div>
+                    <div class="category-tab rounded-xl p-4 text-center" data-category="computadores">
+                        <i class="fas fa-laptop text-2xl mb-2 block"></i>
+                        <span class="font-semibold">Computadores</span>
+                    </div>
+                    <div class="category-tab rounded-xl p-4 text-center" data-category="mobile">
+                        <i class="fas fa-mobile-alt text-2xl mb-2 block"></i>
+                        <span class="font-semibold">Mobile</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-8">
+                <!-- Form Section -->
+                <div class="card rounded-2xl p-6 shadow-xl">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">Dados do Item</h3>
+                    
+                    <!-- Formulário Geral -->
+                    <div id="form-geral" class="form-section active">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Nome do Item *</label>
+                                <input type="text" id="nome-geral" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: Mesa de Escritório">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Empresa *</label>
+                                <select id="empresa-geral" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Selecione a empresa</option>
+                                    <option value="Vespasian Ventures">Vespasian Ventures (Holding)</option>
+                                    <option value="Instituto AreLuna">Instituto AreLuna</option>
+                                    <option value="Pinklegion">Pinklegion</option>
+                                    <option value="Papagaio Fotogénico">Papagaio Fotogénico</option>
+                                    <option value="Nuvens Autóctones">Nuvens Autóctones</option>
+                                    <option value="ProStoral">ProStoral</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Categoria</label>
+                                <select id="categoria-geral" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Selecione uma categoria</option>
+                                    <option value="mobiliario">Mobiliário</option>
+                                    <option value="equipamento">Equipamento</option>
+                                    <option value="ferramenta">Ferramenta</option>
+                                    <option value="outro">Outro</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Localização</label>
+                                <input type="text" id="localizacao-geral" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: Sala 101">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Valor (€)</label>
+                                <input type="number" id="valor-geral" step="0.01" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="0.00">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulário Veículos -->
+                    <div id="form-veiculos" class="form-section">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Marca/Modelo *</label>
+                                <input type="text" id="modelo-veiculo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: Toyota Corolla">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Empresa *</label>
+                                <select id="empresa-veiculo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Selecione a empresa</option>
+                                    <option value="Vespasian Ventures">Vespasian Ventures (Holding)</option>
+                                    <option value="Instituto AreLuna">Instituto AreLuna</option>
+                                    <option value="Pinklegion">Pinklegion</option>
+                                    <option value="Papagaio Fotogénico">Papagaio Fotogénico</option>
+                                    <option value="Nuvens Autóctones">Nuvens Autóctones</option>
+                                    <option value="ProStoral">ProStoral</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Matrícula</label>
+                                <input type="text" id="matricula-veiculo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: 12-AB-34">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Ano</label>
+                                <input type="number" id="ano-veiculo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="2023">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Tipo</label>
+                                <select id="tipo-veiculo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Selecione o tipo</option>
+                                    <option value="carro">Carro</option>
+                                    <option value="moto">Moto</option>
+                                    <option value="camiao">Camião</option>
+                                    <option value="furgao">Furgão</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Chassi</label>
+                                <input type="text" id="chassi-veiculo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Número do chassi">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Data da Inspeção</label>
+                                <input type="date" id="data-inspecao-veiculo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Vencimento do Seguro</label>
+                                <input type="date" id="data-seguro-veiculo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Cor</label>
+                                <input type="text" id="cor-veiculo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Cor do veículo">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Combustível</label>
+                                <select id="combustivel-veiculo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Selecione</option>
+                                    <option value="Gasolina">Gasolina</option>
+                                    <option value="Diesel">Diesel</option>
+                                    <option value="Elétrico">Elétrico</option>
+                                    <option value="Híbrido">Híbrido</option>
+                                    <option value="GPL">GPL</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulário Computadores -->
+                    <div id="form-computadores" class="form-section">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Marca/Modelo *</label>
+                                <input type="text" id="modelo-pc" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: Dell OptiPlex 7090">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Empresa *</label>
+                                <select id="empresa-pc" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Selecione a empresa</option>
+                                    <option value="Vespasian Ventures">Vespasian Ventures (Holding)</option>
+                                    <option value="Instituto AreLuna">Instituto AreLuna</option>
+                                    <option value="Pinklegion">Pinklegion</option>
+                                    <option value="Papagaio Fotogénico">Papagaio Fotogénico</option>
+                                    <option value="Nuvens Autóctones">Nuvens Autóctones</option>
+                                    <option value="ProStoral">ProStoral</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Número de Série</label>
+                                <input type="text" id="serie-pc" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: ABC123456">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Tipo</label>
+                                <select id="tipo-pc" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Selecione o tipo</option>
+                                    <option value="desktop">Desktop</option>
+                                    <option value="portatil">Portátil</option>
+                                    <option value="servidor">Servidor</option>
+                                    <option value="impressora">Impressora</option>
+                                    <option value="monitor">Monitor</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Utilizador</label>
+                                <input type="text" id="utilizador-pc" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Nome do utilizador">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulário Mobile -->
+                    <div id="form-mobile" class="form-section">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Marca/Modelo *</label>
+                                <input type="text" id="modelo-mobile" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: iPhone 14 Pro">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Empresa *</label>
+                                <select id="empresa-mobile" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Selecione a empresa</option>
+                                    <option value="Vespasian Ventures">Vespasian Ventures (Holding)</option>
+                                    <option value="Instituto AreLuna">Instituto AreLuna</option>
+                                    <option value="Pinklegion">Pinklegion</option>
+                                    <option value="Papagaio Fotogénico">Papagaio Fotogénico</option>
+                                    <option value="Nuvens Autóctones">Nuvens Autóctones</option>
+                                    <option value="ProStoral">ProStoral</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Número de Modelo</label>
+                                    <input type="text" id="numero-modelo-mobile" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: A2482">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Número de Série</label>
+                                    <input type="text" id="numero-serie-mobile" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: F2LLD0XAHG">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">IMEI</label>
+                                    <input type="text" id="imei-mobile" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="15 dígitos">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">ICCID</label>
+                                    <input type="text" id="iccid-mobile" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="19-20 dígitos">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">MAC Address</label>
+                                <input type="text" id="mac-mobile" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Ex: 00:1B:44:11:3A:B7">
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Número</label>
+                                    <input type="text" id="numero-mobile" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="+351 912 345 678">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Operadora</label>
+                                    <select id="operadora-mobile" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                        <option value="">Selecione a operadora</option>
+                                        <option value="meo">MEO</option>
+                                        <option value="vodafone">Vodafone</option>
+                                        <option value="nos">NOS</option>
+                                        <option value="lycamobile">Lycamobile</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Rede</label>
+                                <select id="rede-mobile" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Selecione o tipo de rede</option>
+                                    <option value="2g">2G (GSM)</option>
+                                    <option value="3g">3G (UMTS)</option>
+                                    <option value="4g">4G (LTE)</option>
+                                    <option value="5g">5G</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Campos Comuns -->
+                    <div class="space-y-4 mt-6 pt-6 border-t border-gray-200">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Responsável</label>
+                            <input type="text" id="responsavel" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Nome do responsável">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Observações</label>
+                            <textarea id="observacoes" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Informações adicionais..."></textarea>
+                        </div>
+                    </div>
+
+                    <button onclick="generateQR()" class="w-full btn-primary text-white py-3 px-6 rounded-lg font-semibold mt-6 hover:shadow-lg transition-all">
+                        <i class="fas fa-qrcode mr-2"></i>Gerar QR Code
+                    </button>
+                </div>
+
+                <!-- QR Code Display -->
+                <div class="card rounded-2xl p-6 shadow-xl">
+                    <h3 class="text-xl font-bold text-gray-800 mb-6">QR Code Gerado</h3>
+                    <div id="qrcode-container" class="bg-gray-50 rounded-lg p-8 text-center">
+                        <div class="text-gray-400">
+                            <i class="fas fa-qrcode text-6xl mb-4"></i>
+                            <p>Preencha os dados e clique em "Gerar QR Code"</p>
+                        </div>
+                    </div>
+                    
+                    <div id="qr-actions" class="mt-6 space-y-3" style="display: none;">
+                        <button onclick="window.location.href='data-view.html'" class="w-full bg-green-500 hover:bg-green-600 text-white py-2 px-4 rounded-lg font-semibold transition-colors">
+                            <i class="fas fa-database mr-2"></i>Ver Base de Dados
+                        </button>
+                        <button onclick="downloadQR()" class="w-full btn-success text-white py-2 px-4 rounded-lg font-semibold">
+                            <i class="fas fa-download mr-2"></i>Descarregar PNG
+                        </button>
+                        <button onclick="printQR()" class="w-full btn-secondary text-white py-2 px-4 rounded-lg font-semibold">
+                            <i class="fas fa-print mr-2"></i>Imprimir
+                        </button>
+                    </div>
+
+                    <div id="item-info" class="mt-6 p-4 bg-blue-50 rounded-lg" style="display: none;">
+                        <h4 class="font-semibold text-blue-800 mb-2">Informações do Item:</h4>
+                        <div id="item-details" class="text-sm text-blue-700"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentCategory = 'geral';
+        let currentQRData = null;
+
+        // Category switching
+        document.querySelectorAll('.category-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                // Remove active class from all tabs
+                document.querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.form-section').forEach(f => f.classList.remove('active'));
+                
+                // Add active class to clicked tab
+                this.classList.add('active');
+                currentCategory = this.dataset.category;
+                
+                // Show corresponding form
+                document.getElementById(`form-${currentCategory}`).classList.add('active');
+                
+                // Clear QR code
+                clearQR();
+            });
+        });
+
+        async function generateQR() {
+            try {
+                console.log('🔍 Gerando QR code...');
+                
+                // Verificar se biblioteca carregou
+                if (typeof QRCode === 'undefined') {
+                    throw new Error('Biblioteca EasyQRCode não está carregada');
+                }
+                
+                const data = collectFormData();
+                if (!data) return;
+
+                const qrData = {
+                    id: uuid.v4(),
+                    timestamp: new Date().toISOString(),
+                    category: currentCategory,
+                    ...data
+                };
+
+                currentQRData = qrData;
+
+                // Gerar URL simples
+                const qrUrl = `${window.location.origin}/item/${qrData.id}`;
+                
+                if (!qrUrl || typeof qrUrl !== 'string') {
+                    throw new Error('URL inválida ou vazia');
+                }
+                
+                console.log('🔗 URL:', qrUrl);
+
+                // Localizar container
+                const qrContainer = document.getElementById('qrcode-container');
+                if (!qrContainer) {
+                    throw new Error('Container #qrcode-container não encontrado');
+                }
+
+                // Limpar QR code anterior
+                qrContainer.innerHTML = '';
+
+                // Criar novo QR code com EasyQRCodeJS
+                new QRCode(qrContainer, {
+                    text: qrUrl,
+                    width: 256,
+                    height: 256,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+
+                console.log('✅ QR code gerado com sucesso!');
+                
+                // Save to Supabase database
+                try {
+                    saveQRItem(qrData).then(() => {
+                        console.log('Item salvo na base de dados com sucesso');
+                    }).catch(dbError => {
+                        console.error('Erro ao salvar na base de dados:', dbError);
+                        // Continue showing QR even if database save fails
+                    });
+                } catch (dbError) {
+                    console.error('Erro ao salvar na base de dados:', dbError);
+                    // Continue showing QR even if database save fails
+                }
+                
+                document.getElementById('qr-actions').style.display = 'block';
+                displayItemInfo(qrData);
+                
+            } catch (error) {
+                console.error('❌ Erro ao gerar QR code:', error);
+                console.error('❌ Stack:', error.stack);
+                alert('Erro ao gerar QR code: ' + error.message);
+                const qrContainer = document.getElementById('qrcode-container');
+                qrContainer.innerHTML = '<p class="text-red-500">Erro ao gerar QR Code: ' + error.message + '</p>';
+            }
+        }
+
+        function collectFormData() {
+            let data = {};
+            let isValid = true;
+
+            switch(currentCategory) {
+                case 'geral':
+                    data.nome = document.getElementById('nome-geral').value;
+                    data.empresa = document.getElementById('empresa-geral').value;
+                    data.categoria = document.getElementById('categoria-geral').value;
+                    data.localizacao = document.getElementById('localizacao-geral').value;
+                    data.valor = document.getElementById('valor-geral').value;
+                    if (!data.nome || !data.empresa) isValid = false;
+                    break;
+                
+                case 'veiculos':
+                    data.modelo = document.getElementById('modelo-veiculo').value;
+                    data.empresa = document.getElementById('empresa-veiculo').value;
+                    data.matricula = document.getElementById('matricula-veiculo').value;
+                    data.ano = document.getElementById('ano-veiculo').value;
+                    data.tipo = document.getElementById('tipo-veiculo').value;
+                    data.chassi = document.getElementById('chassi-veiculo').value;
+                    data.dataInspecao = document.getElementById('data-inspecao-veiculo').value;
+                    data.dataSeguro = document.getElementById('data-seguro-veiculo').value;
+                    data.cor = document.getElementById('cor-veiculo').value;
+                    data.combustivel = document.getElementById('combustivel-veiculo').value;
+                    if (!data.modelo || !data.empresa) isValid = false;
+                    break;
+                
+                case 'computadores':
+                    data.modelo = document.getElementById('modelo-pc').value;
+                    data.empresa = document.getElementById('empresa-pc').value;
+                    data.serie = document.getElementById('serie-pc').value;
+                    data.tipo = document.getElementById('tipo-pc').value;
+                    data.utilizador = document.getElementById('utilizador-pc').value;
+                    if (!data.modelo || !data.empresa) isValid = false;
+                    break;
+                
+                case 'mobile':
+                    data.modelo = document.getElementById('modelo-mobile').value;
+                    data.empresa = document.getElementById('empresa-mobile').value;
+                    data.numeroModelo = document.getElementById('numero-modelo-mobile').value;
+                    data.numeroSerie = document.getElementById('numero-serie-mobile').value;
+                    data.imei = document.getElementById('imei-mobile').value;
+                    data.iccid = document.getElementById('iccid-mobile').value;
+                    data.mac = document.getElementById('mac-mobile').value;
+                    data.numero = document.getElementById('numero-mobile').value;
+                    data.operadora = document.getElementById('operadora-mobile').value;
+                    data.rede = document.getElementById('rede-mobile').value;
+                    if (!data.modelo || !data.empresa) isValid = false;
+                    break;
+            }
+
+            // Common fields
+            data.responsavel = document.getElementById('responsavel').value;
+            data.observacoes = document.getElementById('observacoes').value;
+
+            if (!isValid) {
+                alert('Por favor, preencha os campos obrigatórios (*)');
+                return null;
+            }
+
+            return data;
+        }
+
+        function displayItemInfo(data) {
+            const infoDiv = document.getElementById('item-info');
+            const detailsDiv = document.getElementById('item-details');
+            
+            let html = `<strong>ID:</strong> ${data.id}<br>`;
+            html += `<strong>Categoria:</strong> ${data.category}<br>`;
+            
+            switch(data.category) {
+                case 'geral':
+                    html += `<strong>Nome:</strong> ${data.nome}<br>`;
+                    if (data.empresa) html += `<strong>Empresa:</strong> ${data.empresa}<br>`;
+                    if (data.categoria) html += `<strong>Categoria:</strong> ${data.categoria}<br>`;
+                    if (data.localizacao) html += `<strong>Localização:</strong> ${data.localizacao}<br>`;
+                    if (data.valor) html += `<strong>Valor:</strong> €${data.valor}<br>`;
+                    break;
+                case 'veiculos':
+                    html += `<strong>Modelo:</strong> ${data.modelo}<br>`;
+                    if (data.matricula) html += `<strong>Matrícula:</strong> ${data.matricula}<br>`;
+                    break;
+                case 'computadores':
+                    html += `<strong>Modelo:</strong> ${data.modelo}<br>`;
+                    if (data.serie) html += `<strong>Série:</strong> ${data.serie}<br>`;
+                    break;
+                case 'mobile':
+                    html += `<strong>Modelo:</strong> ${data.modelo}<br>`;
+                    if (data.numeroModelo) html += `<strong>Nº Modelo:</strong> ${data.numeroModelo}<br>`;
+                    if (data.numeroSerie) html += `<strong>Nº Série:</strong> ${data.numeroSerie}<br>`;
+                    if (data.imei) html += `<strong>IMEI:</strong> ${data.imei}<br>`;
+                    if (data.iccid) html += `<strong>ICCID:</strong> ${data.iccid}<br>`;
+                    if (data.mac) html += `<strong>MAC:</strong> ${data.mac}<br>`;
+                    if (data.numero) html += `<strong>Número:</strong> ${data.numero}<br>`;
+                    if (data.operadora) html += `<strong>Operadora:</strong> ${data.operadora}<br>`;
+                    if (data.rede) html += `<strong>Rede:</strong> ${data.rede}<br>`;
+                    break;
+            }
+            
+            if (data.responsavel) html += `<strong>Responsável:</strong> ${data.responsavel}<br>`;
+            
+            detailsDiv.innerHTML = html;
+            infoDiv.style.display = 'block';
+        }
+
+        function clearQR() {
+            document.getElementById('qrcode-container').innerHTML = `
+                <div class="text-gray-400">
+                    <i class="fas fa-qrcode text-6xl mb-4"></i>
+                    <p>Preencha os dados e clique em "Gerar QR Code"</p>
+                </div>
+            `;
+            document.getElementById('qr-actions').style.display = 'none';
+            document.getElementById('item-info').style.display = 'none';
+            currentQRData = null;
+        }
+
+        function downloadQR() {
+            if (!currentQRData) return;
+            
+            const canvas = document.querySelector('#qrcode-container canvas');
+            if (canvas) {
+                const link = document.createElement('a');
+                link.download = `qr-${currentQRData.category}-${currentQRData.id.substring(0, 8)}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            }
+        }
+
+        function printQR() {
+            if (!currentQRData) return;
+            
+            const canvas = document.querySelector('#qrcode-container canvas');
+            if (canvas) {
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(`
+                    <html>
+                        <head><title>QR Code - ${currentQRData.id}</title></head>
+                        <body style="text-align: center; font-family: Arial;">
+                            <h2>QR Code - ${currentQRData.category}</h2>
+                            <img src="${canvas.toDataURL()}" style="max-width: 300px;">
+                            <p>ID: ${currentQRData.id}</p>
+                        </body>
+                    </html>
+                `);
+                printWindow.document.close();
+                printWindow.print();
+            }
+        }
+    </script>
+</body>
+</html>
