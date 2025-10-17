@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  /* Accessible tokens (OKLCH) */
+  --surface-1: oklch(97% 0.015 260); /* cards/nav background in light */
+  --surface-2: oklch(94% 0.015 260); /* hover/thead */
+  --border: oklch(70% 0.02 260);
+  --muted-foreground: oklch(45% 0.04 260);
+  --primary: oklch(62% 0.15 264); /* brand */
+  --success: oklch(62% 0.12 148);
+  --warning: oklch(72% 0.14 90);
+  --danger: oklch(62% 0.12 28);
+  --focus-ring: oklch(72% 0.18 40);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+    /* Dark mode tokens tuned for AA contrast */
+    --surface-1: oklch(22% 0.018 260);
+    --surface-2: oklch(26% 0.018 260);
+    --border: oklch(40% 0.02 260);
+    --muted-foreground: oklch(75% 0.03 260);
+    --primary: oklch(70% 0.16 264);
+    --success: oklch(70% 0.12 148);
+    --warning: oklch(78% 0.14 90);
+    --danger: oklch(70% 0.12 28);
+    --focus-ring: oklch(78% 0.18 40);
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  color-scheme: light dark;
+}
+
+/* Utility classes for consistent contrast */
+.bg-surface-1 { background-color: var(--surface-1); }
+.bg-surface-2 { background-color: var(--surface-2); }
+.border-default { border-color: var(--border); }
+.text-muted { color: var(--muted-foreground); }
+.focus-ring { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
