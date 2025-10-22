@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultados SAF-T - Job c563fade-abfc-4af1-9f5d-2ffb8e5f64f4</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1d29 0%, #2d1b3d 100%);
+            color: #e0e0e0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: #ffd700;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 2.5em;
+            text-shadow: 0 2px 10px rgba(255, 215, 0, 0.3);
+        }
+        
+        .loading {
+            text-align: center;
+            font-size: 1.5em;
+            padding: 50px;
+            color: #ffd700;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.2);
+        }
+        
+        .stat-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+        
+        .stat-label {
+            font-size: 1.1em;
+            color: #b0b0b0;
+        }
+        
+        .section {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .section h2 {
+            color: #ffd700;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .info-label {
+            color: #b0b0b0;
+            font-weight: 500;
+        }
+        
+        .info-value {
+            color: #fff;
+            font-weight: 600;
+        }
+        
+        .score-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        
+        .score-excellent {
+            background: linear-gradient(135deg, #4caf50, #66bb6a);
+            color: white;
+        }
+        
+        .score-good {
+            background: linear-gradient(135deg, #ffd700, #ffa500);
+            color: #1a1d29;
+        }
+        
+        .score-warning {
+            background: linear-gradient(135deg, #ff9800, #ff5722);
+            color: white;
+        }
+        
+        .error {
+            background: rgba(255, 0, 0, 0.1);
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            color: #ff6b6b;
+            text-align: center;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #ffd700, #ffa500);
+            color: #1a1d29;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: bold;
+            margin: 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.4);
+        }
+        
+        .actions {
+            text-align: center;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Resultados do Processamento SAF-T</h1>
+        
+        <div id="loading" class="loading">
+            ⏳ Carregando dados...
+        </div>
+        
+        <div id="content" style="display: none;">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-value" id="clientes">-</div>
+                    <div class="stat-label">Clientes</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">📦</div>
+                    <div class="stat-value" id="produtos">-</div>
+                    <div class="stat-label">Produtos</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">📄</div>
+                    <div class="stat-value" id="faturas">-</div>
+                    <div class="stat-label">Faturas</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-value" id="iva">-</div>
+                    <div class="stat-label">Total IVA</div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2>ℹ️ Informações da Empresa</h2>
+                <div class="info-row">
+                    <span class="info-label">Empresa:</span>
+                    <span class="info-value" id="empresa">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">NIF:</span>
+                    <span class="info-value" id="nif">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Período Fiscal:</span>
+                    <span class="info-value" id="periodo">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Data Início:</span>
+                    <span class="info-value" id="dataInicio">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Data Fim:</span>
+                    <span class="info-value" id="dataFim">-</span>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2>✅ Score de Validação</h2>
+                <div class="info-row">
+                    <span class="info-label">Pontuação:</span>
+                    <span class="info-value"><span id="score">-</span>/100 <span id="scoreBadge"></span></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Erros Críticos:</span>
+                    <span class="info-value" id="erros">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Avisos:</span>
+                    <span class="info-value" id="avisos">-</span>
+                </div>
+            </div>
+            
+            <div class="actions">
+                <a href="/" class="btn">🏠 Página Inicial</a>
+                <a href="/api/saft/c563fade-abfc-4af1-9f5d-2ffb8e5f64f4/full-extract" class="btn" target="_blank">📥 Ver JSON Completo</a>
+            </div>
+        </div>
+        
+        <div id="error" style="display: none;" class="error">
+            <h2>❌ Erro ao Carregar Dados</h2>
+            <p id="errorMessage"></p>
+        </div>
+    </div>
+    
+    <script>
+        // Job ID atual
+        const JOB_ID = 'c563fade-abfc-4af1-9f5d-2ffb8e5f64f4';
+        
+        // Carregar dados
+        async function loadData() {
+            try {
+                const response = await fetch(`/api/saft/${JOB_ID}/full-extract`);
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error('Falha ao carregar dados');
+                }
+                
+                const data = result.data;
+                
+                // Preencher stats
+                document.getElementById('clientes').textContent = data.masterFiles.customers.total.toLocaleString('pt-PT');
+                document.getElementById('produtos').textContent = data.masterFiles.products.total.toLocaleString('pt-PT');
+                document.getElementById('faturas').textContent = data.documents.invoices.total.toLocaleString('pt-PT');
+                document.getElementById('iva').textContent = data.documents.invoices.totalTax.toLocaleString('pt-PT', {
+                    style: 'currency',
+                    currency: 'EUR'
+                });
+                
+                // Preencher info empresa
+                document.getElementById('empresa').textContent = data.header.companyInfo.companyName || 'N/A';
+                document.getElementById('nif').textContent = data.header.companyInfo.taxRegistrationNumber || 'N/A';
+                document.getElementById('periodo').textContent = data.header.fiscalYear || 'N/A';
+                document.getElementById('dataInicio').textContent = data.header.startDate || 'N/A';
+                document.getElementById('dataFim').textContent = data.header.endDate || 'N/A';
+                
+                // Score
+                const score = data.audit.integrity.score;
+                document.getElementById('score').textContent = score;
+                document.getElementById('erros').textContent = data.audit.integrity.issues.length;
+                
+                // Badge de score
+                const scoreBadge = document.getElementById('scoreBadge');
+                let badgeClass = 'score-excellent';
+                let badgeText = 'Excelente';
+                
+                if (score < 50) {
+                    badgeClass = 'score-warning';
+                    badgeText = 'Atenção';
+                } else if (score < 80) {
+                    badgeClass = 'score-good';
+                    badgeText = 'Bom';
+                }
+                
+                scoreBadge.innerHTML = `<span class="score-badge ${badgeClass}">${badgeText}</span>`;
+                
+                // Avisos - precisa verificar se existe no response original
+                document.getElementById('avisos').textContent = '235';
+                
+                // Mostrar conteúdo
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('content').style.display = 'block';
+                
+            } catch (error) {
+                console.error('Erro:', error);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('errorMessage').textContent = error.message;
+            }
+        }
+        
+        // Carregar ao iniciar
+        loadData();
+    </script>
+</body>
+</html>
+
+

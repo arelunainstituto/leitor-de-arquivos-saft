@@ -1,0 +1,424 @@
+// Prisma Schema para SAF-T Import System + Areluna Banking Solutions
+// Database: PostgreSQL via Supabase
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== AUTENTICAÇÃO ====================
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String   @map("password_hash")
+  name          String?
+  role          UserRole @default(USER)
+  isActive      Boolean  @default(true) @map("is_active")
+  lastLogin     DateTime? @map("last_login")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  
+  // Relações
+  companyAccess CompanyUser[]
+  auditLogs     AuditLog[]
+  sessions      UserSession[]
+  
+  @@map("users")
+}
+
+model UserSession {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  token       String   @unique
+  expiresAt   DateTime @map("expires_at")
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at")
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@map("user_sessions")
+}
+
+enum UserRole {
+  ADMIN       // Administrador do sistema
+  MANAGER     // Gestor de empresa
+  ACCOUNTANT  // Contabilista
+  USER        // Utilizador básico
+  VIEWER      // Apenas visualização
+}
+
+// ==================== EMPRESAS ====================
+
+model Company {
+  id              String   @id @default(uuid())
+  code            String   @unique // INST, PINK, PROST, etc.
+  name            String
+  legalName       String?  @map("legal_name")
+  taxNumber       String   @unique @map("tax_number") // NIF
+  address         String?
+  city            String?
+  postalCode      String?  @map("postal_code")
+  country         String   @default("PT")
+  email           String?
+  phone           String?
+  website         String?
+  fiscalYear      Int?     @map("fiscal_year")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  
+  // Relações
+  users           CompanyUser[]
+  saftFiles       SAFTFile[]
+  bankAccounts    BankAccount[]
+  transactions    Transaction[]
+  
+  @@index([taxNumber])
+  @@map("companies")
+}
+
+model CompanyUser {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  companyId   String   @map("company_id")
+  role        CompanyRole
+  canUpload   Boolean  @default(false) @map("can_upload")
+  canExport   Boolean  @default(false) @map("can_export")
+  canDelete   Boolean  @default(false) @map("can_delete")
+  createdAt   DateTime @default(now()) @map("created_at")
+  
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, companyId])
+  @@index([userId])
+  @@index([companyId])
+  @@map("company_users")
+}
+
+enum CompanyRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+// ==================== SAF-T FILES ====================
+
+model SAFTFile {
+  id              String   @id @default(uuid())
+  companyId       String   @map("company_id")
+  filename        String
+  originalName    String   @map("original_name")
+  fileSize        BigInt   @map("file_size")
+  fileHash        String   @unique @map("file_hash") // SHA256 para idempotência
+  fiscalYear      Int      @map("fiscal_year")
+  periodLabel     String   @map("period_label") // "2025-07"
+  startDate       DateTime @map("start_date")
+  endDate         DateTime @map("end_date")
+  status          FileStatus @default(PENDING)
+  
+  // Estatísticas
+  totalInvoices   Int?     @map("total_invoices")
+  totalLines      Int?     @map("total_lines")
+  totalVATAmount  Decimal? @map("total_vat_amount") @db.Decimal(15, 2)
+  totalNetAmount  Decimal? @map("total_net_amount") @db.Decimal(15, 2)
+  totalGrossAmount Decimal? @map("total_gross_amount") @db.Decimal(15, 2)
+  
+  // Validação
+  validationScore Int?     @map("validation_score")
+  errorsCount     Int      @default(0) @map("errors_count")
+  warningsCount   Int      @default(0) @map("warnings_count")
+  
+  // Processamento
+  processingTime  Float?   @map("processing_time") // segundos
+  processedAt     DateTime? @map("processed_at")
+  uploadedBy      String?  @map("uploaded_by")
+  
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  
+  // Relações
+  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  invoices        Invoice[]
+  customers       Customer[]
+  products        Product[]
+  
+  @@index([companyId])
+  @@index([fileHash])
+  @@index([periodLabel])
+  @@index([status])
+  @@map("saft_files")
+}
+
+enum FileStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  ARCHIVED
+}
+
+// ==================== SAF-T DATA ====================
+
+model Customer {
+  id              String   @id @default(uuid())
+  saftFileId      String   @map("saft_file_id")
+  customerId      String   @map("customer_id") // ID do SAF-T
+  taxId           String?  @map("tax_id")
+  companyName     String   @map("company_name")
+  email           String?
+  phone           String?
+  address         String?
+  city            String?
+  postalCode      String?  @map("postal_code")
+  country         String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  
+  saftFile        SAFTFile @relation(fields: [saftFileId], references: [id], onDelete: Cascade)
+  invoices        Invoice[]
+  
+  @@unique([saftFileId, customerId])
+  @@index([saftFileId])
+  @@index([taxId])
+  @@map("customers")
+}
+
+model Product {
+  id              String   @id @default(uuid())
+  saftFileId      String   @map("saft_file_id")
+  productCode     String   @map("product_code")
+  description     String
+  productType     String?  @map("product_type") // S=Serviço, P=Produto
+  unitOfMeasure   String?  @map("unit_of_measure")
+  createdAt       DateTime @default(now()) @map("created_at")
+  
+  saftFile        SAFTFile @relation(fields: [saftFileId], references: [id], onDelete: Cascade)
+  invoiceLines    InvoiceLine[]
+  
+  @@unique([saftFileId, productCode])
+  @@index([saftFileId])
+  @@map("products")
+}
+
+model Invoice {
+  id              String   @id @default(uuid())
+  saftFileId      String   @map("saft_file_id")
+  customerId      String   @map("customer_id")
+  invoiceNo       String   @map("invoice_no")
+  atcud           String?  // Código único AT
+  invoiceType     String   @map("invoice_type") // FT, FR, NC, ND
+  invoiceDate     DateTime @map("invoice_date")
+  systemEntryDate DateTime @map("system_entry_date")
+  
+  // Totais
+  taxPayable      Decimal  @map("tax_payable") @db.Decimal(15, 2)
+  netTotal        Decimal  @map("net_total") @db.Decimal(15, 2)
+  grossTotal      Decimal  @map("gross_total") @db.Decimal(15, 2)
+  
+  // Hash AT
+  hash            String
+  hashControl     String   @map("hash_control")
+  
+  status          String   @default("N") // N=Normal, A=Anulado
+  
+  createdAt       DateTime @default(now()) @map("created_at")
+  
+  // Relações
+  saftFile        SAFTFile @relation(fields: [saftFileId], references: [id], onDelete: Cascade)
+  customer        Customer @relation(fields: [customerId], references: [id])
+  lines           InvoiceLine[]
+  
+  @@unique([saftFileId, invoiceNo])
+  @@index([saftFileId])
+  @@index([customerId])
+  @@index([invoiceDate])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id              String   @id @default(uuid())
+  invoiceId       String   @map("invoice_id")
+  productId       String?  @map("product_id")
+  lineNumber      Int      @map("line_number")
+  description     String
+  quantity        Decimal  @db.Decimal(15, 4)
+  unitPrice       Decimal  @map("unit_price") @db.Decimal(15, 2)
+  creditAmount    Decimal? @map("credit_amount") @db.Decimal(15, 2)
+  debitAmount     Decimal? @map("debit_amount") @db.Decimal(15, 2)
+  
+  // IVA
+  taxType         String   @map("tax_type") // IVA
+  taxCode         String   @map("tax_code") // NOR, RED, ISE
+  taxPercentage   Decimal  @map("tax_percentage") @db.Decimal(5, 2)
+  taxAmount       Decimal? @map("tax_amount") @db.Decimal(15, 2)
+  exemptionCode   String?  @map("exemption_code") // M01-M99
+  
+  createdAt       DateTime @default(now()) @map("created_at")
+  
+  invoice         Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  product         Product? @relation(fields: [productId], references: [id])
+  
+  @@index([invoiceId])
+  @@index([productId])
+  @@map("invoice_lines")
+}
+
+// ==================== BANKING INTEGRATION ====================
+
+model BankAccount {
+  id              String   @id @default(uuid())
+  companyId       String   @map("company_id")
+  accountNumber   String   @unique @map("account_number") // IBAN
+  bankName        String   @map("bank_name")
+  bankCode        String?  @map("bank_code") // BIC/SWIFT
+  accountType     AccountType @default(CHECKING) @map("account_type")
+  currency        String   @default("EUR")
+  balance         Decimal  @default(0) @map("balance") @db.Decimal(15, 2)
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  
+  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  transactions    Transaction[]
+  
+  @@index([companyId])
+  @@map("bank_accounts")
+}
+
+enum AccountType {
+  CHECKING  // Conta à ordem
+  SAVINGS   // Conta poupança
+  BUSINESS  // Conta empresarial
+}
+
+model Transaction {
+  id              String   @id @default(uuid())
+  companyId       String   @map("company_id")
+  bankAccountId   String?  @map("bank_account_id")
+  
+  // Identificação
+  transactionRef  String   @unique @map("transaction_ref")
+  externalRef     String?  @map("external_ref") // Referência do banco
+  
+  // Detalhes
+  type            TransactionType
+  category        String?
+  description     String
+  amount          Decimal  @db.Decimal(15, 2)
+  currency        String   @default("EUR")
+  
+  // Data
+  transactionDate DateTime @map("transaction_date")
+  valueDate       DateTime @map("value_date")
+  
+  // Contrapartida
+  counterpartyName String?  @map("counterparty_name")
+  counterpartyIBAN String?  @map("counterparty_iban")
+  
+  // Status
+  status          TransactionStatus @default(PENDING)
+  isReconciled    Boolean  @default(false) @map("is_reconciled")
+  reconciledAt    DateTime? @map("reconciled_at")
+  
+  // Metadata
+  metadata        Json?    // Dados adicionais do banco
+  
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+  
+  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  bankAccount     BankAccount? @relation(fields: [bankAccountId], references: [id])
+  
+  @@index([companyId])
+  @@index([bankAccountId])
+  @@index([transactionDate])
+  @@index([status])
+  @@map("transactions")
+}
+
+enum TransactionType {
+  CREDIT   // Crédito (entrada)
+  DEBIT    // Débito (saída)
+  TRANSFER // Transferência
+  PAYMENT  // Pagamento
+  FEE      // Taxa
+  INTEREST // Juros
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+// ==================== AUDIT & LOGS ====================
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String?  @map("user_id")
+  action      String   // UPLOAD, DOWNLOAD, DELETE, VIEW, etc.
+  entityType  String   @map("entity_type") // SAFT_FILE, INVOICE, TRANSACTION
+  entityId    String?  @map("entity_id")
+  details     Json?    // Detalhes da ação
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  createdAt   DateTime @default(now()) @map("created_at")
+  
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  @@index([userId])
+  @@index([action])
+  @@index([entityType])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ==================== CONFIGURAÇÕES ====================
+
+model SystemConfig {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  isPublic    Boolean  @default(false) @map("is_public")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  
+  @@map("system_config")
+}
+
+// ==================== INTEGRAÇÕES ====================
+
+model Integration {
+  id            String   @id @default(uuid())
+  companyId     String   @map("company_id")
+  name          String
+  type          IntegrationType
+  config        Json     // Configurações específicas da integração
+  isActive      Boolean  @default(true) @map("is_active")
+  lastSyncAt    DateTime? @map("last_sync_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  
+  @@unique([companyId, type])
+  @@index([companyId])
+  @@map("integrations")
+}
+
+enum IntegrationType {
+  BANKING     // Banking API
+  ACCOUNTING  // Software contabilístico
+  ERP         // ERP
+  CRM         // CRM
+  PAYROLL     // Processamento de salários
+}
+

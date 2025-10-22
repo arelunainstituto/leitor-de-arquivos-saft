@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AuditFile xmlns="urn:OECD:StandardAuditFile-Tax:PT_1.04_01">
+  <Header>
+    <AuditFileVersion>1.04_01</AuditFileVersion>
+    <CompanyID>INST</CompanyID>
+    <TaxRegistrationNumber>123456780</TaxRegistrationNumber>
+    <TaxAccountingBasis>F</TaxAccountingBasis>
+    <CompanyName>Instituto AreLuna</CompanyName>
+    <CompanyAddress>
+      <AddressDetail>Rua Principal, 123</AddressDetail>
+      <City>Lisboa</City>
+      <PostalCode>1000-001</PostalCode>
+      <Country>PT</Country>
+    </CompanyAddress>
+    <FiscalYear>2024</FiscalYear>
+    <StartDate>2024-01-01</StartDate>
+    <EndDate>2024-01-31</EndDate>
+    <CurrencyCode>EUR</CurrencyCode>
+    <DateCreated>2024-02-01</DateCreated>
+    <TaxEntity>Global</TaxEntity>
+    <ProductCompanyTaxID>999999990</ProductCompanyTaxID>
+    <SoftwareCertificateNumber>1234</SoftwareCertificateNumber>
+    <ProductID>SOFTWARE/v1.0</ProductID>
+    <ProductVersion>1.0</ProductVersion>
+  </Header>
+</AuditFile>
+

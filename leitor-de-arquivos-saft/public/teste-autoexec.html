@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>🔧 Teste Auto-Execução</title>
+    <style>
+        body {
+            background: #000;
+            color: #0f0;
+            font-family: monospace;
+            padding: 40px;
+            font-size: 20px;
+        }
+        
+        #resultado {
+            background: #111;
+            border: 3px solid #0f0;
+            padding: 30px;
+            margin-top: 30px;
+            min-height: 400px;
+            white-space: pre-wrap;
+        }
+        
+        .sucesso {
+            color: #0f0;
+            font-weight: bold;
+        }
+        
+        .erro {
+            color: #f00;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 TESTE AUTO-EXECUÇÃO</h1>
+    
+    <p><strong>Este teste NÃO REQUER CLIQUES!</strong></p>
+    <p>O JavaScript vai executar automaticamente.</p>
+    <p>Aguarde 3 segundos...</p>
+    
+    <hr style="border-color: #0f0;">
+    
+    <div id="resultado"></div>
+    
+    <script>
+        const resultado = document.getElementById('resultado');
+        let log = '';
+        
+        function addLog(mensagem, tipo = 'normal') {
+            const timestamp = new Date().toLocaleTimeString();
+            const prefix = tipo === 'sucesso' ? '✅' : tipo === 'erro' ? '❌' : '📋';
+            log += `[${timestamp}] ${prefix} ${mensagem}\n`;
+            resultado.innerHTML = log;
+            console.log(mensagem);
+        }
+        
+        // EXECUTAR AUTOMATICAMENTE
+        addLog('🚀 JavaScript CARREGADO e EXECUTANDO!', 'sucesso');
+        addLog('📍 Se você vê esta mensagem, o JavaScript funciona!', 'sucesso');
+        addLog('');
+        addLog('⏰ Aguardando 3 segundos para testar a API...');
+        
+        setTimeout(async () => {
+            addLog('');
+            addLog('🔄 Testando API /health...');
+            
+            try {
+                const response = await fetch('http://localhost:3000/health');
+                const data = await response.json();
+                
+                addLog('✅ API FUNCIONOU!', 'sucesso');
+                addLog(`Status HTTP: ${response.status}`, 'sucesso');
+                addLog(`Versão: ${data.version}`, 'sucesso');
+                addLog(`Timestamp: ${data.timestamp}`, 'sucesso');
+                addLog('');
+                addLog('🎉 TUDO ESTÁ FUNCIONANDO PERFEITAMENTE!', 'sucesso');
+                addLog('');
+                addLog('📊 RESUMO:');
+                addLog('  ✅ HTML carregou');
+                addLog('  ✅ CSS aplicado');
+                addLog('  ✅ JavaScript executando');
+                addLog('  ✅ Fetch/AJAX funcionando');
+                addLog('  ✅ API respondendo');
+                addLog('');
+                addLog('🎯 PRÓXIMO PASSO:');
+                addLog('  Volte para a interface principal:');
+                addLog('  http://localhost:3000');
+                
+            } catch (error) {
+                addLog('❌ ERRO ao chamar API!', 'erro');
+                addLog(`Erro: ${error.message}`, 'erro');
+                addLog('');
+                addLog('🔍 DIAGNÓSTICO:');
+                addLog('  ✅ HTML carregou');
+                addLog('  ✅ CSS aplicado');
+                addLog('  ✅ JavaScript executando');
+                addLog('  ❌ API não responde ou bloqueada');
+            }
+        }, 3000);
+        
+        // Mostrar no console também
+        console.log('🚀 Teste auto-execução iniciado!');
+    </script>
+</body>
+</html>
+
+

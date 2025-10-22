@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔧 Teste Simples</title>
+    <style>
+        body {
+            background: #1a1a1a;
+            color: white;
+            font-family: 'Courier New', monospace;
+            padding: 40px;
+            line-height: 1.8;
+        }
+        
+        .btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            font-size: 18px;
+            cursor: pointer;
+            border-radius: 8px;
+            margin: 10px;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+        
+        .resultado {
+            background: #2a2a2a;
+            border: 2px solid #4CAF50;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            white-space: pre-wrap;
+            font-size: 14px;
+        }
+        
+        .erro {
+            border-color: #f44336;
+            color: #f44336;
+        }
+        
+        .sucesso {
+            border-color: #4CAF50;
+            color: #4CAF50;
+        }
+        
+        h1 {
+            color: #4CAF50;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 5px;
+            margin-left: 10px;
+            font-size: 14px;
+        }
+        
+        .online {
+            background: #4CAF50;
+        }
+        
+        .offline {
+            background: #f44336;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 Teste Diagnóstico Simples</h1>
+    
+    <p>
+        <strong>Servidor:</strong> 
+        <span id="serverStatus" class="status offline">OFFLINE</span>
+    </p>
+    
+    <hr style="border-color: #333; margin: 30px 0;">
+    
+    <div style="margin: 30px 0;">
+        <button class="btn" onclick="teste1()">
+            1️⃣ Teste Básico (Alert)
+        </button>
+        
+        <button class="btn" onclick="teste2()">
+            2️⃣ Testar API /health
+        </button>
+        
+        <button class="btn" onclick="teste3()">
+            3️⃣ Testar API /api/saft/jobs
+        </button>
+        
+        <button class="btn" onclick="teste4()">
+            4️⃣ Simular Upload
+        </button>
+    </div>
+    
+    <div id="resultado" class="resultado" style="display:none;"></div>
+    
+    <script>
+        // Verificar status do servidor ao carregar
+        window.addEventListener('DOMContentLoaded', () => {
+            log('🚀 Página carregada!');
+            verificarServidor();
+        });
+        
+        function log(mensagem, tipo = 'info') {
+            const resultado = document.getElementById('resultado');
+            const timestamp = new Date().toLocaleTimeString();
+            
+            resultado.style.display = 'block';
+            resultado.className = 'resultado';
+            
+            if (tipo === 'erro') {
+                resultado.classList.add('erro');
+            } else if (tipo === 'sucesso') {
+                resultado.classList.add('sucesso');
+            }
+            
+            resultado.innerHTML += `[${timestamp}] ${mensagem}\n`;
+            console.log(mensagem);
+        }
+        
+        function limparLog() {
+            const resultado = document.getElementById('resultado');
+            resultado.innerHTML = '';
+        }
+        
+        async function verificarServidor() {
+            try {
+                const response = await fetch('http://localhost:3000/health');
+                const data = await response.json();
+                
+                document.getElementById('serverStatus').textContent = 'ONLINE';
+                document.getElementById('serverStatus').className = 'status online';
+                
+                log('✅ Servidor está ONLINE!', 'sucesso');
+                log(`Versão: ${data.version}`);
+            } catch (error) {
+                document.getElementById('serverStatus').textContent = 'OFFLINE';
+                document.getElementById('serverStatus').className = 'status offline';
+                log('❌ Servidor está OFFLINE!', 'erro');
+                log(`Erro: ${error.message}`, 'erro');
+            }
+        }
+        
+        // TESTE 1: Alert simples
+        function teste1() {
+            limparLog();
+            log('🧪 TESTE 1: Alert básico');
+            alert('✅ JavaScript está funcionando!');
+            log('✅ Alert funcionou!', 'sucesso');
+        }
+        
+        // TESTE 2: API Health
+        async function teste2() {
+            limparLog();
+            log('🧪 TESTE 2: API /health');
+            
+            try {
+                const response = await fetch('http://localhost:3000/health');
+                const data = await response.json();
+                
+                log('✅ API respondeu!', 'sucesso');
+                log(`Status: ${response.status}`);
+                log(`Dados: ${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                log('❌ Erro ao chamar API!', 'erro');
+                log(`Erro: ${error.message}`, 'erro');
+            }
+        }
+        
+        // TESTE 3: API Jobs
+        async function teste3() {
+            limparLog();
+            log('🧪 TESTE 3: API /api/saft/jobs');
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/saft/jobs');
+                const data = await response.json();
+                
+                log('✅ API respondeu!', 'sucesso');
+                log(`Status: ${response.status}`);
+                log(`Número de jobs: ${data.data?.length || 0}`);
+                log(`Dados: ${JSON.stringify(data, null, 2)}`);
+            } catch (error) {
+                log('❌ Erro ao chamar API!', 'erro');
+                log(`Erro: ${error.message}`, 'erro');
+            }
+        }
+        
+        // TESTE 4: Simular Upload
+        async function teste4() {
+            limparLog();
+            log('🧪 TESTE 4: Simular Upload');
+            log('⚠️ Este teste requer um arquivo real.');
+            log('Vou criar um FormData vazio para testar a rota...');
+            
+            try {
+                const formData = new FormData();
+                // Não vou adicionar arquivo, só testar se a rota responde
+                
+                const response = await fetch('http://localhost:3000/api/saft/import', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                log(`Status: ${response.status}`);
+                log(`Resposta: ${JSON.stringify(data, null, 2)}`);
+                
+                if (response.status === 400) {
+                    log('✅ Rota está funcionando (erro esperado sem arquivo)', 'sucesso');
+                } else {
+                    log('✅ Upload respondeu!', 'sucesso');
+                }
+            } catch (error) {
+                log('❌ Erro!', 'erro');
+                log(`Erro: ${error.message}`, 'erro');
+            }
+        }
+    </script>
+</body>
+</html>
+
+

@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AuditFile xmlns="urn:OECD:StandardAuditFile-Tax:PT_1.04_01">
+  <Header>
+    <AuditFileVersion>1.04_01</AuditFileVersion>
+    <CompanyID>INST</CompanyID>
+    <TaxRegistrationNumber>123456789</TaxRegistrationNumber>
+    <TaxAccountingBasis>F</TaxAccountingBasis>
+    <CompanyName>Instituto AreLuna</CompanyName>
+    <BusinessName>Instituto AreLuna, Lda</BusinessName>
+    <CompanyAddress>
+      <AddressDetail>Rua Principal, 123</AddressDetail>
+      <City>Lisboa</City>
+      <PostalCode>1000-001</PostalCode>
+      <Country>PT</Country>
+    </CompanyAddress>
+    <FiscalYear>2024</FiscalYear>
+    <StartDate>2024-01-01</StartDate>
+    <EndDate>2024-01-31</EndDate>
+    <CurrencyCode>EUR</CurrencyCode>
+    <DateCreated>2024-02-01</DateCreated>
+    <TaxEntity>Global</TaxEntity>
+    <ProductCompanyTaxID>999999990</ProductCompanyTaxID>
+    <SoftwareCertificateNumber>1234</SoftwareCertificateNumber>
+    <ProductID>SOFTWARE/v1.0</ProductID>
+    <ProductVersion>1.0</ProductVersion>
+  </Header>
+  <MasterFiles>
+    <Customer>
+      <CustomerID>C001</CustomerID>
+      <AccountID>11-001</AccountID>
+      <CustomerTaxID>987654321</CustomerTaxID>
+      <CompanyName>Cliente Teste Lda</CompanyName>
+      <Contact>912345678</Contact>
+      <BillingAddress>
+        <AddressDetail>Avenida Teste, 456</AddressDetail>
+        <City>Porto</City>
+        <PostalCode>4000-001</PostalCode>
+        <Country>PT</Country>
+      </BillingAddress>
+      <SelfBillingIndicator>0</SelfBillingIndicator>
+    </Customer>
+    <Customer>
+      <CustomerID>C002</CustomerID>
+      <AccountID>11-002</AccountID>
+      <CustomerTaxID>111222333</CustomerTaxID>
+      <CompanyName>Cliente Saúde SA</CompanyName>
+      <Contact>913456789</Contact>
+      <BillingAddress>
+        <AddressDetail>Rua Saúde, 789</AddressDetail>
+        <City>Coimbra</City>
+        <PostalCode>3000-001</PostalCode>
+        <Country>PT</Country>
+      </BillingAddress>
+      <SelfBillingIndicator>0</SelfBillingIndicator>
+    </Customer>
+  </MasterFiles>
+  <SourceDocuments>
+    <SalesInvoices>
+      <NumberOfEntries>2</NumberOfEntries>
+      <TotalDebit>1000.00</TotalDebit>
+      <TotalCredit>0.00</TotalCredit>
+      <Invoice>
+        <InvoiceNo>FT 2024/1</InvoiceNo>
+        <ATCUD>ATCUD:1234567890-1</ATCUD>
+        <DocumentStatus>
+          <InvoiceStatus>N</InvoiceStatus>
+          <InvoiceStatusDate>2024-01-15T10:30:00</InvoiceStatusDate>
+          <SourceID>User1</SourceID>
+          <SourceBilling>P</SourceBilling>
+        </DocumentStatus>
+        <Hash>ABC123DEF456GHI789JKL012MNO345PQR678STU901VWX234YZ</Hash>
+        <HashControl>1</HashControl>
+        <Period>1</Period>
+        <InvoiceDate>2024-01-15</InvoiceDate>
+        <InvoiceType>FT</InvoiceType>
+        <SpecialRegimes>
+          <SelfBillingIndicator>0</SelfBillingIndicator>
+          <CashVATSchemeIndicator>0</CashVATSchemeIndicator>
+          <ThirdPartiesBillingIndicator>0</ThirdPartiesBillingIndicator>
+        </SpecialRegimes>
+        <SourceID>User1</SourceID>
+        <SystemEntryDate>2024-01-15T10:30:00</SystemEntryDate>
+        <CustomerID>C001</CustomerID>
+        <Line>
+          <LineNumber>1</LineNumber>
+          <ProductCode>PROD001</ProductCode>
+          <ProductDescription>Serviço de Consultoria</ProductDescription>
+          <Quantity>1</Quantity>
+          <UnitOfMeasure>UN</UnitOfMeasure>
+          <UnitPrice>406.50</UnitPrice>
+          <TaxPointDate>2024-01-15</TaxPointDate>
+          <Description>Consultoria fiscal - Janeiro 2024</Description>
+          <DebitAmount>406.50</DebitAmount>
+          <Tax>
+            <TaxType>IVA</TaxType>
+            <TaxCountryRegion>PT</TaxCountryRegion>
+            <TaxCode>NOR</TaxCode>
+            <TaxPercentage>23.00</TaxPercentage>
+            <TaxAmount>93.50</TaxAmount>
+          </Tax>
+          <SettlementAmount>0.00</SettlementAmount>
+        </Line>
+        <DocumentTotals>
+          <TaxPayable>93.50</TaxPayable>
+          <NetTotal>406.50</NetTotal>
+          <GrossTotal>500.00</GrossTotal>
+        </DocumentTotals>
+      </Invoice>
+      <Invoice>
+        <InvoiceNo>FT 2024/2</InvoiceNo>
+        <ATCUD>ATCUD:1234567890-2</ATCUD>
+        <DocumentStatus>
+          <InvoiceStatus>N</InvoiceStatus>
+          <InvoiceStatusDate>2024-01-20T14:00:00</InvoiceStatusDate>
+          <SourceID>User1</SourceID>
+          <SourceBilling>P</SourceBilling>
+        </DocumentStatus>
+        <Hash>XYZ789WVU654TSR321PON098MLK765JIH432GFE210DCB987A</Hash>
+        <HashControl>1</HashControl>
+        <Period>1</Period>
+        <InvoiceDate>2024-01-20</InvoiceDate>
+        <InvoiceType>FT</InvoiceType>
+        <SpecialRegimes>
+          <SelfBillingIndicator>0</SelfBillingIndicator>
+          <CashVATSchemeIndicator>0</CashVATSchemeIndicator>
+          <ThirdPartiesBillingIndicator>0</ThirdPartiesBillingIndicator>
+        </SpecialRegimes>
+        <SourceID>User1</SourceID>
+        <SystemEntryDate>2024-01-20T14:00:00</SystemEntryDate>
+        <CustomerID>C002</CustomerID>
+        <Line>
+          <LineNumber>1</LineNumber>
+          <ProductCode>HEALTH001</ProductCode>
+          <ProductDescription>Serviço de Saúde - Consulta</ProductDescription>
+          <Quantity>2</Quantity>
+          <UnitOfMeasure>UN</UnitOfMeasure>
+          <UnitPrice>250.00</UnitPrice>
+          <TaxPointDate>2024-01-20</TaxPointDate>
+          <Description>Consultas médicas especializadas</Description>
+          <DebitAmount>500.00</DebitAmount>
+          <Tax>
+            <TaxType>IVA</TaxType>
+            <TaxCountryRegion>PT</TaxCountryRegion>
+            <TaxCode>ISE</TaxCode>
+            <TaxPercentage>0.00</TaxPercentage>
+            <TaxAmount>0.00</TaxAmount>
+          </Tax>
+          <TaxExemptionReason>Prestação de serviços de saúde</TaxExemptionReason>
+          <TaxExemptionCode>M01</TaxExemptionCode>
+          <SettlementAmount>0.00</SettlementAmount>
+        </Line>
+        <DocumentTotals>
+          <TaxPayable>0.00</TaxPayable>
+          <NetTotal>500.00</NetTotal>
+          <GrossTotal>500.00</GrossTotal>
+        </DocumentTotals>
+      </Invoice>
+    </SalesInvoices>
+  </SourceDocuments>
+</AuditFile>
+

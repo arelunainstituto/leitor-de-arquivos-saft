@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>🔧 Teste Ultra Simples</title>
+    <style>
+        body {
+            background: #000;
+            color: #0f0;
+            font-family: monospace;
+            padding: 40px;
+            font-size: 18px;
+        }
+        
+        button {
+            background: #0f0;
+            color: #000;
+            border: none;
+            padding: 20px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 10px;
+            border-radius: 5px;
+        }
+        
+        button:hover {
+            background: #0c0;
+        }
+        
+        #log {
+            background: #111;
+            border: 2px solid #0f0;
+            padding: 20px;
+            margin-top: 30px;
+            min-height: 200px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 TESTE ULTRA SIMPLES</h1>
+    
+    <p><strong>Instruções:</strong> Clique nos botões abaixo. Se NADA acontecer, há um problema no navegador.</p>
+    
+    <hr style="border-color: #0f0;">
+    
+    <button onclick="alert('✅ FUNCIONOU! JavaScript está ativo!'); addLog('✅ Alert funcionou!');">
+        1️⃣ TESTE BÁSICO (Alert)
+    </button>
+    
+    <button onclick="addLog('🧪 Testando API /health...'); testarAPI();">
+        2️⃣ TESTAR API
+    </button>
+    
+    <button onclick="addLog('📋 Console aberto? Pressione F12!'); console.log('Teste de console'); alert('Verifique o console (F12)');">
+        3️⃣ TESTAR CONSOLE
+    </button>
+    
+    <div id="log"></div>
+    
+    <script>
+        function addLog(mensagem) {
+            const log = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            log.innerHTML += `[${timestamp}] ${mensagem}\n`;
+            console.log(mensagem);
+        }
+        
+        addLog('🚀 Página carregada!');
+        addLog('📍 Se você vê esta mensagem, o JavaScript está funcionando!');
+        
+        async function testarAPI() {
+            try {
+                addLog('🔄 Chamando http://localhost:3000/health...');
+                
+                const response = await fetch('http://localhost:3000/health');
+                const data = await response.json();
+                
+                addLog(`✅ API respondeu! Status: ${response.status}`);
+                addLog(`📊 Dados: ${JSON.stringify(data)}`);
+                
+                alert('✅ API funcionando! Veja o log abaixo.');
+            } catch (error) {
+                addLog(`❌ ERRO: ${error.message}`);
+                alert('❌ Erro ao chamar API! Veja o log abaixo.');
+            }
+        }
+    </script>
+</body>
+</html>
+
+

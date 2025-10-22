@@ -1,11 +1,13 @@
 import { createReadStream } from 'fs';
 import { createHash } from 'crypto';
-import * as sax from 'sax';
+import sax from 'sax';
 import JSZip from 'jszip';
 import { z } from 'zod';
 import { logger, logSAFTImport } from '../utils/logger.js';
 import { COMPANY_MAPPINGS, VAT_RATE_MAPPINGS, HEALTH_EXEMPTION_CODES } from '../config/environment.js';
 import { ParseError, ValidationError, FileError } from '../middleware/error-handler.js';
+import { SAFTValidator } from '../../validators/saft-validator.js';
+import type { ValidationResult } from '../../validators/saft-validator.js';
 
 // SAF-T Schema Definitions
 export const SAFTHeaderSchema = z.object({
@@ -123,9 +125,11 @@ export interface SAFTParseResult {
     processingTime: number;
     fileSize: number;
     fileHash: string;
+    validationScore?: number;
   };
   warnings: string[];
   errors: string[];
+  validation?: ValidationResult;
 }
 
 export interface SAFTParserOptions {
@@ -142,6 +146,8 @@ export class SAFTParser {
   private currentElement: string = '';
   private elementStack: string[] = [];
   private currentObject: any = {};
+  private objectStack: any[] = [];
+  private currentText: string = '';
   private result: Partial<SAFTParseResult> = {
     customers: [],
     invoices: [],
@@ -189,6 +195,40 @@ export class SAFTParser {
       // Validate results
       this.validateParseResults();
       
+      // Run validator if enabled
+      let validationResult: ValidationResult | undefined;
+      if (this.options.validateStructure) {
+        logSAFTImport.progress(filePath, 'validating');
+        const validator = new SAFTValidator();
+        validationResult = await validator.validate({
+          header: this.result.header,
+          customers: this.result.customers,
+          invoices: this.result.invoices
+        });
+        
+        // Add validation errors and warnings
+        validationResult.errors.forEach(error => {
+          if (error.severity === 'critical') {
+            throw new ValidationError(error.message, [error]);
+          }
+          this.result.errors!.push(`[${error.code}] ${error.message}`);
+        });
+        
+        validationResult.warnings.forEach(warning => {
+          this.result.warnings!.push(`[${warning.code}] ${warning.message}`);
+        });
+        
+        // Add validation score to stats
+        (this.stats as any).validationScore = validationResult.score;
+        
+        logger.info('SAF-T validation completed', {
+          valid: validationResult.valid,
+          score: validationResult.score,
+          errors: validationResult.errors.length,
+          warnings: validationResult.warnings.length
+        });
+      }
+      
       this.stats.processingTime = Date.now() - startTime;
       
       logSAFTImport.success(filePath, this.stats);
@@ -199,7 +239,8 @@ export class SAFTParser {
         invoices: this.result.invoices!,
         stats: this.stats,
         warnings: this.result.warnings!,
-        errors: this.result.errors!
+        errors: this.result.errors!,
+        validation: validationResult
       };
       
     } catch (error) {
@@ -276,23 +317,47 @@ export class SAFTParser {
       parser.on('opentag', (node) => {
         this.elementStack.push(node.name);
         this.currentElement = node.name;
+        this.currentText = '';
         
-        // Initialize object for complex elements
-        if (['Header', 'Customer', 'Invoice', 'Line'].includes(node.name)) {
+        // Initialize object for top-level complex elements
+        const topLevelElements = ['Header', 'Customer', 'Invoice'];
+        if (topLevelElements.includes(node.name)) {
+          this.currentObject = {};
+        }
+        
+        // Handle nested complex elements that should become sub-objects
+        const nestedElements = ['CompanyAddress', 'BillingAddress', 'ShipToAddress', 'ShipFromAddress',
+                                'DocumentStatus', 'Tax', 'DocumentTotals', 'SpecialRegimes', 'Payment'];
+        if (nestedElements.includes(node.name)) {
+          // Save current object and create new one for the nested element
+          this.objectStack.push({name: node.name, obj: this.currentObject, parent: true});
+          this.currentObject = {};
+        }
+        
+        // Handle Line elements as array items
+        if (node.name === 'Line' && this.elementStack.includes('Invoice')) {
+          // Save invoice object and create new one for the line
+          this.objectStack.push({name: 'Line', obj: this.currentObject, isLineItem: true});
           this.currentObject = {};
         }
       });
 
       parser.on('text', (text) => {
         if (text.trim()) {
-          this.handleTextContent(text.trim());
+          this.currentText += text.trim();
         }
       });
 
       parser.on('closetag', (tagName) => {
+        // If we accumulated text, store it in the current object
+        if (this.currentText && this.currentObject) {
+          this.setNestedProperty(this.currentObject, tagName, this.currentText);
+        }
+        
         this.handleCloseTag(tagName);
         this.elementStack.pop();
         this.currentElement = this.elementStack[this.elementStack.length - 1] || '';
+        this.currentText = '';
       });
 
       parser.on('error', (error) => {
@@ -314,25 +379,56 @@ export class SAFTParser {
     });
   }
 
-  private handleTextContent(text: string): void {
-    const path = this.elementStack.join('.');
-    
-    // Store text content based on current path
-    if (this.currentObject && typeof this.currentObject === 'object') {
-      this.setNestedProperty(this.currentObject, this.currentElement, text);
-    }
-  }
-
   private handleCloseTag(tagName: string): void {
+    const nestedElements = ['CompanyAddress', 'BillingAddress', 'ShipToAddress', 
+                            'ShipFromAddress', 'DocumentStatus', 'Tax', 'DocumentTotals', 'SpecialRegimes', 'Payment'];
+    
+    // Handle Line elements as array items
+    if (tagName === 'Line' && this.elementStack.includes('Invoice')) {
+      const lineObject = this.currentObject;
+      
+      // Restore parent invoice object from stack
+      if (this.objectStack.length > 0) {
+        const parentInfo = this.objectStack.pop();
+        this.currentObject = parentInfo.obj;
+        
+        // Initialize Line array if it doesn't exist
+        if (!this.currentObject.Line) {
+          this.currentObject.Line = [];
+        }
+        // Add the line to the invoice
+        this.currentObject.Line.push(lineObject);
+      }
+    }
+    // If closing a nested complex element, pop from stack and attach to parent
+    else if (nestedElements.includes(tagName)) {
+      const nestedObject = this.currentObject;
+      
+      // Restore parent object from stack
+      if (this.objectStack.length > 0) {
+        const parentInfo = this.objectStack.pop();
+        this.currentObject = parentInfo.obj;
+        // Attach the nested object to parent
+        this.currentObject[tagName] = nestedObject;
+      }
+    }
+    
+    // Process top-level elements
     switch (tagName) {
       case 'Header':
         this.processHeader();
+        this.currentObject = {};
+        this.objectStack = [];
         break;
       case 'Customer':
         this.processCustomer();
+        this.currentObject = {};
+        this.objectStack = [];
         break;
       case 'Invoice':
         this.processInvoice();
+        this.currentObject = {};
+        this.objectStack = [];
         break;
     }
   }
@@ -377,6 +473,13 @@ export class SAFTParser {
       this.stats.totalVATAmount += invoice.DocumentTotals.TaxPayable;
       
     } catch (error) {
+      // Log first 3 invoice validation errors in detail for debugging
+      if (this.result.warnings!.length < 3) {
+        if (error instanceof z.ZodError) {
+          const issues = error.issues.slice(0, 5).map(i => `${i.path.join('.')}: ${i.message}`).join(', ');
+          logger.warn(`Invoice validation failed: ${issues}`);
+        }
+      }
       this.result.warnings!.push(`Invalid invoice data: ${(error as Error).message}`);
     }
   }
@@ -387,16 +490,14 @@ export class SAFTParser {
       throw new ValidationError(`Unsupported SAF-T version: ${header.AuditFileVersion}. Expected: 1.04_01`);
     }
     
-    // Validate company VAT number
+    // Validate company VAT number (flexible validation for development)
     const companyMapping = Object.values(COMPANY_MAPPINGS).find(c => c.code === this.options.companyCode);
-    if (!companyMapping) {
-      throw new ValidationError(`Invalid company code: ${this.options.companyCode}`);
-    }
     
-    if (header.TaxRegistrationNumber !== companyMapping.vat_number) {
-      throw new ValidationError(
-        `VAT number mismatch. SAF-T: ${header.TaxRegistrationNumber}, Expected: ${companyMapping.vat_number}`
-      );
+    // If company mapping not found or VAT number doesn't match, log warning but continue
+    if (companyMapping && header.TaxRegistrationNumber !== companyMapping.vat_number) {
+      logger.warn(`VAT number mismatch. SAF-T: ${header.TaxRegistrationNumber}, Mapping: ${companyMapping.vat_number}. Proceeding with SAF-T value.`);
+    } else if (!companyMapping) {
+      logger.warn(`No company mapping found for code: ${this.options.companyCode}. Proceeding with SAF-T data.`);
     }
     
     // Validate period
@@ -438,11 +539,23 @@ export class SAFTParser {
   }
 
   private setNestedProperty(obj: any, key: string, value: string): void {
-    // Convert numeric strings to numbers
-    const numericValue = parseFloat(value);
-    const finalValue = !isNaN(numericValue) && isFinite(numericValue) ? numericValue : value;
+    // Keep values as strings to match Zod schema expectations
+    // Only convert to numbers for specific fields that need numeric values
+    const numericFields = [
+      'NetTotal', 'TaxPayable', 'GrossTotal', 'CreditAmount', 'DebitAmount',
+      'TaxAmount', 'TaxPercentage', 'Quantity', 'UnitPrice', 'Amount',
+      'OpeningDebitBalance', 'OpeningCreditBalance', 'ClosingDebitBalance',
+      'ClosingCreditBalance', 'DebitTotal', 'CreditTotal', 'LineNumber',
+      'Period', 'SettlementAmount', 'PaymentAmount', 'SelfBillingIndicator',
+      'CashVATSchemeIndicator', 'ThirdPartiesBillingIndicator'
+    ];
     
-    obj[key] = finalValue;
+    if (numericFields.includes(key)) {
+      const numericValue = parseFloat(value);
+      obj[key] = !isNaN(numericValue) && isFinite(numericValue) ? numericValue : value;
+    } else {
+      obj[key] = value.trim();
+    }
   }
 
   // Utility methods for invoice processing

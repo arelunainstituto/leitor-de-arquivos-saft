@@ -9,8 +9,12 @@ import { config } from './config/environment.js';
 import { logger } from './utils/logger.js';
 import { saftRoutes } from './routes/saft.js';
 import { vatRoutes } from './routes/vat.js';
+import authRoutes from './routes/auth.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { setupCronJobs } from './services/cron-service.js';
+import { checkDatabaseHealth } from './config/prisma.js';
+// import { apiLimiter } from './middleware/rate-limit.js';
+// import { optionalAuth } from './middleware/auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,7 +23,20 @@ const app = express();
 const server = createServer(app);
 
 // Security middleware
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "cdn.jsdelivr.net", "cdnjs.cloudflare.com"],
+      scriptSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrcAttr: ["'unsafe-inline'", "'unsafe-hashes'"],
+      imgSrc: ["'self'", "data:", "https:"],
+      fontSrc: ["'self'", "cdnjs.cloudflare.com"]
+    }
+  },
+  crossOriginEmbedderPolicy: false
+}));
+
 app.use(cors({
   origin: config.CORS_ORIGINS,
   credentials: true
@@ -37,12 +54,25 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 // Serve static files
 app.use(express.static(path.join(__dirname, '../public')));
 
-// Health check
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+// Public health check
+app.get('/health', async (req, res) => {
+  const dbHealthy = await checkDatabaseHealth();
+  
+  res.json({ 
+    status: 'ok', 
+    timestamp: new Date().toISOString(),
+    version: '1.0.0',
+    services: {
+      api: 'healthy',
+      database: dbHealthy ? 'healthy' : 'unhealthy'
+    }
+  });
 });
 
-// API Routes
+// Authentication Routes (público)
+app.use('/api/auth', authRoutes);
+
+// API Routes (abertos para desenvolvimento - TODO: adicionar auth em produção)
 app.use('/api/saft', saftRoutes);
 app.use('/api/vat', vatRoutes);
 

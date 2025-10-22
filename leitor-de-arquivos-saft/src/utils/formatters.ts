@@ -1,123 +1,150 @@
 /**
- * Utility functions for Portuguese (Portugal) formatting standards
+ * Utilitários de formatação para o sistema SAF-T
  */
 
 /**
- * Format currency to Euro (Portuguese Portugal format)
+ * Formata um valor monetário em euros
+ * @param value Valor numérico
+ * @returns String formatada (ex: "1.234,56 €")
  */
-export function formatCurrency(value: number, currency: string = 'EUR'): string {
+export function formatCurrency(value: number): string {
   return new Intl.NumberFormat('pt-PT', {
     style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    currency: 'EUR'
   }).format(value);
 }
 
 /**
- * Format number with Portuguese Portugal standards
+ * Formata uma data no formato português DD/MM/YYYY
+ * @param date Data a formatar
+ * @returns String formatada (ex: "15/01/2024")
  */
-export function formatNumber(value: number, decimals: number = 0): string {
-  return new Intl.NumberFormat('pt-PT', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(value);
+export function formatDate(date: Date | string): string {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = d.getFullYear();
+  
+  return `${day}/${month}/${year}`;
 }
 
 /**
- * Format percentage with Portuguese Portugal standards
+ * Formata um NIF português com espaços
+ * @param nif NIF a formatar
+ * @returns String formatada (ex: "123 456 789")
  */
-export function formatPercentage(value: number, decimals: number = 2): string {
+export function formatNIF(nif: string): string {
+  // Remover espaços existentes
+  const cleanNIF = nif.replace(/\s/g, '');
+  
+  // Verificar se tem 9 dígitos
+  if (cleanNIF.length !== 9) {
+    return nif; // Retornar como está se inválido
+  }
+  
+  // Formatar: XXX XXX XXX
+  return `${cleanNIF.slice(0, 3)} ${cleanNIF.slice(3, 6)} ${cleanNIF.slice(6, 9)}`;
+}
+
+/**
+ * Formata uma percentagem
+ * @param value Valor numérico
+ * @returns String formatada (ex: "23,00%")
+ */
+export function formatPercentage(value: number): string {
   return new Intl.NumberFormat('pt-PT', {
     style: 'percent',
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
   }).format(value / 100);
 }
 
 /**
- * Format date to Portuguese Portugal format (DD/MM/YYYY)
+ * Parsea uma data em formato português DD/MM/YYYY ou DD-MM-YYYY
+ * @param dateStr String com a data
+ * @returns Objeto Date
  */
-export function formatDate(date: Date | string): string {
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
-  if (!dateObj || isNaN(dateObj.getTime())) return '';
+export function parsePortugueseDate(dateStr: string): Date {
+  // Aceitar DD/MM/YYYY ou DD-MM-YYYY
+  const regex = /^(\d{2})[-/](\d{2})[-/](\d{4})$/;
+  const match = dateStr.match(regex);
   
-  return new Intl.DateTimeFormat('pt-PT', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric'
-  }).format(dateObj);
+  if (!match) {
+    throw new Error(`Formato de data inválido: ${dateStr}. Use DD/MM/YYYY ou DD-MM-YYYY`);
+  }
+  
+  const day = parseInt(match[1]!, 10);
+  const month = parseInt(match[2]!, 10) - 1; // Mês começa em 0
+  const year = parseInt(match[3]!, 10);
+  
+  const date = new Date(year, month, day);
+  
+  // Validar se a data é válida
+  if (date.getDate() !== day || date.getMonth() !== month || date.getFullYear() !== year) {
+    throw new Error(`Data inválida: ${dateStr}`);
+  }
+  
+  return date;
 }
 
 /**
- * Format date and time to Portuguese Portugal format (DD/MM/YYYY HH:mm)
+ * Formata um período fiscal no formato YYYY-MM
+ * @param year Ano
+ * @param month Mês (1-12)
+ * @returns String formatada (ex: "2024-01")
  */
-export function formatDateTime(date: Date | string): string {
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
-  if (!dateObj || isNaN(dateObj.getTime())) return '';
-  
-  return new Intl.DateTimeFormat('pt-PT', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(dateObj);
+export function formatPeriod(year: number, month: number): string {
+  const monthStr = String(month).padStart(2, '0');
+  return `${year}-${monthStr}`;
 }
 
 /**
- * Format relative time in Portuguese
+ * Parsea um período fiscal no formato YYYY-MM
+ * @param periodLabel String do período
+ * @returns Objeto com year e month
  */
-export function formatRelativeTime(date: Date | string): string {
-  const dateObj = typeof date === 'string' ? new Date(date) : date;
-  if (!dateObj || isNaN(dateObj.getTime())) return '';
+export function parsePeriod(periodLabel: string): { year: number; month: number } {
+  const regex = /^(\d{4})-(\d{2})$/;
+  const match = periodLabel.match(regex);
   
-  const now = new Date();
-  const diffInMs = now.getTime() - dateObj.getTime();
-  const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
-  const diffInHours = Math.floor(diffInMinutes / 60);
-  const diffInDays = Math.floor(diffInHours / 24);
+  if (!match) {
+    throw new Error(`Formato de período inválido: ${periodLabel}. Use YYYY-MM`);
+  }
   
-  if (diffInMinutes < 1) return 'agora';
-  if (diffInMinutes < 60) return `${diffInMinutes} min atrás`;
-  if (diffInHours < 24) return `${diffInHours}h atrás`;
-  if (diffInDays < 7) return `${diffInDays} dias atrás`;
+  const year = parseInt(match[1]!, 10);
+  const month = parseInt(match[2]!, 10);
   
-  return formatDate(dateObj);
+  if (month < 1 || month > 12) {
+    throw new Error(`Mês inválido: ${month}. Deve estar entre 1 e 12`);
+  }
+  
+  return { year, month };
 }
 
 /**
- * Parse currency string to number (Portuguese Portugal format)
+ * Trunca uma string adicionando reticências se exceder o comprimento
+ * @param str String a truncar
+ * @param maxLength Comprimento máximo
+ * @returns String truncada
  */
-export function parseCurrency(value: string): number {
-  if (!value) return 0;
+export function truncate(str: string, maxLength: number): string {
+  if (str.length <= maxLength) {
+    return str;
+  }
   
-  // Remove currency symbols and spaces (EUR format)
-  const cleanValue = value
-    .replace(/[€\s]/g, '')
-    .replace(/\./g, '') // Remove thousand separators
-    .replace(',', '.'); // Replace decimal comma with dot
-  
-  const parsed = parseFloat(cleanValue);
-  return isNaN(parsed) ? 0 : parsed;
+  return str.slice(0, maxLength - 3) + '...';
 }
 
 /**
- * Validate and format Portuguese NIF (Número de Identificação Fiscal)
+ * Capitaliza a primeira letra de cada palavra
+ * @param str String a capitalizar
+ * @returns String capitalizada
  */
-export function formatNIF(nif: string): string {
-  const cleanNIF = nif.replace(/\D/g, '');
-  if (cleanNIF.length !== 9) return nif;
-  
-  return cleanNIF.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
-}
-
-/**
- * Validate and format Portuguese postal code
- */
-export function formatPostalCode(postalCode: string): string {
-  const cleanCode = postalCode.replace(/\D/g, '');
-  if (cleanCode.length !== 7) return postalCode;
-  
-  return cleanCode.replace(/(\d{4})(\d{3})/, '$1-$2');
+export function capitalize(str: string): string {
+  return str
+    .toLowerCase()
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
 }

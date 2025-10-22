@@ -11,6 +11,8 @@ const envSchema = z.object({
   
   // Security
   CORS_ORIGINS: z.string().transform(val => val.split(',')).default('http://localhost:3000,http://localhost:3002'),
+  JWT_SECRET: z.string().default('change-this-secret-in-production'),
+  JWT_EXPIRES_IN: z.string().default('24h'),
   
   // File Upload
   MAX_FILE_SIZE: z.coerce.number().default(25 * 1024 * 1024), // 25MB

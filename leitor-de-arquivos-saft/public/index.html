@@ -8,193 +8,382 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         :root {
-            --areluna-gold: #D4AF37;
-            --areluna-gold-light: #E6C757;
-            --areluna-gold-dark: #B8941F;
-            --areluna-dark: #1A1A1A;
-            --areluna-gray: #2D2D2D;
+            --gold: #D4AF37;
+            --gold-light: #E6C757;
+            --dark-bg: #0f172a;
+            --card-bg: #1e293b;
         }
         
-        .areluna-gradient {
-            background: linear-gradient(135deg, var(--areluna-gold) 0%, var(--areluna-gold-light) 100%);
-        }
-        
-        .areluna-text-gradient {
-            background: linear-gradient(135deg, var(--areluna-gold) 0%, var(--areluna-gold-light) 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        
-        .areluna-shadow {
-            box-shadow: 0 4px 20px rgba(212, 175, 55, 0.15);
-        }
-        
-        .areluna-glow:hover {
-            box-shadow: 0 8px 32px rgba(212, 175, 55, 0.3);
+        body {
+            background: var(--dark-bg);
+            color: #f1f5f9;
         }
         
         .upload-zone {
-            border: 2px dashed var(--areluna-gold);
-            transition: all 0.3s ease;
+            border: 2px dashed var(--gold);
+            transition: all 0.3s;
         }
         
         .upload-zone:hover {
-            border-color: var(--areluna-gold-light);
-            background-color: rgba(212, 175, 55, 0.05);
+            border-color: var(--gold-light);
+            background: rgba(212, 175, 55, 0.05);
         }
         
-        .upload-zone.dragover {
-            border-color: var(--areluna-gold-light);
-            background-color: rgba(212, 175, 55, 0.1);
+        .btn-primary {
+            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+            color: #000;
+            transition: all 0.3s;
         }
         
-        .progress-bar {
-            background: linear-gradient(90deg, var(--areluna-gold) 0%, var(--areluna-gold-light) 100%);
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.3);
         }
         
-        .loading-spinner {
-            border-top-color: var(--areluna-gold);
-            animation: spin 1s linear infinite;
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         }
         
-        @keyframes spin {
-            to { transform: rotate(360deg); }
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 999;
+            backdrop-filter: blur(4px);
+        }
+        
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: 16px;
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow: hidden;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+        }
+        
+        .tab-button {
+            padding: 12px 24px;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .tab-button.active {
+            border-bottom-color: var(--gold);
+            color: var(--gold);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .kpi-card {
+            background: linear-gradient(135deg, var(--card-bg) 0%, #0f172a 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid rgba(212, 175, 55, 0.1);
+        }
+        
+        .kpi-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--gold);
+            box-shadow: 0 15px 35px rgba(212, 175, 55, 0.2);
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .data-table th {
+            background: rgba(212, 175, 55, 0.1);
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--gold);
+            border-bottom: 2px solid var(--gold);
+        }
+        
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .data-table tr:hover {
+            background: rgba(255,255,255,0.02);
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        
+        .badge-success { background: #10b981; color: #fff; }
+        .badge-warning { background: #f59e0b; color: #fff; }
+        .badge-error { background: #ef4444; color: #fff; }
+        .badge-info { background: #3b82f6; color: #fff; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
         }
         
         .fade-in {
-            animation: fadeIn 0.5s ease-in;
+            animation: fadeIn 0.3s ease-out;
         }
         
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+        .hidden { display: none !important; }
     </style>
 </head>
-<body class="bg-gray-900 text-white min-h-screen">
+<body class="p-6">
+    
     <!-- Header -->
-    <header class="bg-gray-800 border-b border-gray-700">
-        <div class="container mx-auto px-6 py-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-4">
-                    <div class="w-10 h-10 areluna-gradient rounded-lg flex items-center justify-center">
-                        <i class="fas fa-file-invoice text-white text-lg"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-xl font-bold areluna-text-gradient">SAF-T Import</h1>
-                        <p class="text-gray-400 text-sm">Grupo AreLuna</p>
-                    </div>
-                </div>
-                <div class="flex items-center space-x-4">
-                    <span class="text-sm text-gray-400">Status:</span>
-                    <div class="flex items-center space-x-2">
-                        <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                        <span class="text-green-400 text-sm">Online</span>
-                    </div>
-                </div>
+    <div class="flex items-center justify-between mb-8">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-xl flex items-center justify-center">
+                <i class="fas fa-file-invoice text-2xl text-gray-900"></i>
+            </div>
+            <div>
+                <h1 class="text-3xl font-bold" style="color: var(--gold);">SAF-T Import System</h1>
+                <p class="text-gray-400">Grupo AreLuna - Processamento Fiscal</p>
             </div>
         </div>
-    </header>
+        <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2">
+                <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                <span class="text-sm text-gray-400">Online</span>
+            </div>
+            <span class="text-sm text-gray-500">v1.0.0</span>
+        </div>
+    </div>
 
-    <!-- Main Content -->
-    <main class="container mx-auto px-6 py-8">
-        <!-- Upload Section -->
-        <div class="mb-8">
-            <div class="bg-gray-800 rounded-2xl p-8 areluna-shadow">
-                <h2 class="text-2xl font-bold mb-6 areluna-text-gradient">
-                    <i class="fas fa-upload mr-3"></i>Upload SAF-T File
+    <!-- Upload Section -->
+    <div class="card mb-8">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-2xl font-bold flex items-center gap-2">
+                <i class="fas fa-upload" style="color: var(--gold);"></i>
+                Novo Processamento
+            </h2>
+            <button onclick="clearForm()" class="px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 transition">
+                <i class="fas fa-trash-alt"></i> Limpar
+            </button>
+        </div>
+        
+        <div class="bg-blue-900/20 border border-blue-500/30 rounded-lg p-4 mb-4">
+            <div class="flex items-start gap-2">
+                <i class="fas fa-info-circle text-blue-400 mt-1"></i>
+                <p class="text-sm text-blue-200">
+                    <strong>Informação automática:</strong> A empresa e o período serão extraídos automaticamente do arquivo SAF-T. Apenas faça o upload do arquivo XML ou ZIP.
+                </p>
+            </div>
+        </div>
+        
+        <div id="uploadZone" class="upload-zone rounded-xl p-12 text-center mb-4">
+            <input type="file" id="fileInput" accept=".xml,.zip" class="hidden">
+            <i class="fas fa-cloud-upload-alt text-6xl mb-4" style="color: var(--gold);"></i>
+            <h3 class="text-xl font-semibold mb-2">Arraste o arquivo SAF-T aqui</h3>
+            <p class="text-gray-400 mb-4">ou clique para selecionar</p>
+            <p class="text-sm text-gray-500">Formatos: XML, ZIP (máx. 50MB)</p>
+        </div>
+        
+        <button id="processBtn" onclick="processFile()" class="btn-primary w-full py-4 rounded-xl font-semibold text-lg hidden">
+            <i class="fas fa-cogs mr-2"></i> Processar Arquivo SAF-T
+        </button>
+        
+        <div id="progressBar" class="hidden mt-4">
+            <div class="bg-gray-700 rounded-full h-2 overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-yellow-400 to-yellow-600 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p class="text-center text-sm text-gray-400 mt-2">Processando...</p>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="resultsSection" class="hidden">
+        
+        <!-- KPIs -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="kpi-card" onclick="openModal('invoicesModal')">
+                <div class="text-5xl mb-3">
+                    <i class="fas fa-file-invoice" style="color: #3b82f6;"></i>
+                </div>
+                <div class="text-4xl font-bold mb-2" style="color: #3b82f6;" id="totalInvoices">0</div>
+                <div class="text-sm text-gray-400">Total de Faturas</div>
+            </div>
+            
+            <div class="kpi-card" onclick="openModal('customersModal')">
+                <div class="text-5xl mb-3">
+                    <i class="fas fa-users" style="color: #10b981;"></i>
+                </div>
+                <div class="text-4xl font-bold mb-2" style="color: #10b981;" id="totalCustomers">0</div>
+                <div class="text-sm text-gray-400">Clientes</div>
+            </div>
+            
+            <div class="kpi-card" onclick="openModal('productsModal')">
+                <div class="text-5xl mb-3">
+                    <i class="fas fa-box" style="color: #f59e0b;"></i>
+                </div>
+                <div class="text-4xl font-bold mb-2" style="color: #f59e0b;" id="totalProducts">0</div>
+                <div class="text-sm text-gray-400">Produtos</div>
+            </div>
+            
+            <div class="kpi-card" onclick="openModal('taxesModal')">
+                <div class="text-5xl mb-3">
+                    <i class="fas fa-percent" style="color: #ef4444;"></i>
+                </div>
+                <div class="text-4xl font-bold mb-2" style="color: #ef4444;" id="totalTaxes">0</div>
+                <div class="text-sm text-gray-400">Impostos</div>
+            </div>
+        </div>
+
+        <!-- Company Info Card -->
+        <div class="card mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold flex items-center gap-2">
+                    <i class="fas fa-building" style="color: var(--gold);"></i>
+                    Informações da Empresa
+                </h3>
+                <button onclick="openModal('companyModal')" class="px-4 py-2 bg-gray-700 rounded-lg hover:bg-gray-600 transition">
+                    <i class="fas fa-expand-alt"></i> Ver Detalhes
+                </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm" id="companyInfo">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Stats Card -->
+        <div class="card">
+            <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                <i class="fas fa-chart-bar" style="color: var(--gold);"></i>
+                Estatísticas do Processamento
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4" id="statsInfo">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modals -->
+    
+    <!-- Company Modal -->
+    <div id="companyModal" class="modal">
+        <div class="modal-content w-full max-w-4xl">
+            <div class="flex items-center justify-between p-6 border-b border-gray-700">
+                <h2 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="fas fa-building" style="color: var(--gold);"></i>
+                    Detalhes da Empresa
                 </h2>
-                
-                <form id="uploadForm" class="space-y-6">
-                    <!-- Company Selection -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                            <label class="block text-sm font-medium mb-2">Empresa</label>
-                            <select id="companyCode" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
-                                <option value="">Selecione uma empresa</option>
-                                <option value="ARELUNA">Instituto AreLuna</option>
-                                <option value="PINKLEGION">Pinklegion</option>
-                                <option value="PROSTORAL">ProStoral</option>
-                                <option value="PAPAGAIO">Papagaio Fotogénico</option>
-                                <option value="NUVENS">Nuvens Autóctones</option>
-                                <option value="VESPASIAN">Vespasian Ventures</option>
-                            </select>
-                        </div>
-                        
-                        <div>
-                            <label class="block text-sm font-medium mb-2">Período</label>
-                            <input type="text" id="periodLabel" placeholder="Ex: 2024-01" 
-                                   class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 focus:ring-2 focus:ring-yellow-500 focus:border-transparent">
-                        </div>
-                    </div>
-                    
-                    <!-- File Upload Zone -->
-                    <div id="uploadZone" class="upload-zone rounded-2xl p-12 text-center cursor-pointer">
-                        <div id="uploadContent">
-                            <i class="fas fa-cloud-upload-alt text-6xl text-yellow-500 mb-4"></i>
-                            <h3 class="text-xl font-semibold mb-2">Arraste o arquivo SAF-T aqui</h3>
-                            <p class="text-gray-400 mb-4">ou clique para selecionar</p>
-                            <p class="text-sm text-gray-500">Formatos suportados: XML, ZIP (máx. 50MB)</p>
-                        </div>
-                        <input type="file" id="fileInput" accept=".xml,.zip" class="hidden">
-                    </div>
-                    
-                    <!-- Progress Bar -->
-                    <div id="progressContainer" class="hidden">
-                        <div class="bg-gray-700 rounded-full h-3 mb-2">
-                            <div id="progressBar" class="progress-bar h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
-                        </div>
-                        <div class="flex justify-between text-sm text-gray-400">
-                            <span id="progressText">Uploading...</span>
-                            <span id="progressPercent">0%</span>
-                        </div>
-                    </div>
-                    
-                    <!-- Submit Button -->
-                    <button type="submit" id="submitBtn" 
-                            class="w-full areluna-gradient text-white font-semibold py-4 px-6 rounded-xl hover:areluna-glow transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed">
-                        <i class="fas fa-paper-plane mr-2"></i>
-                        Processar Arquivo SAF-T
-                    </button>
-                </form>
+                <button onclick="closeModal('companyModal')" class="text-gray-400 hover:text-white text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto" style="max-height: calc(90vh - 140px);" id="companyModalContent">
+                <!-- Populated by JS -->
             </div>
         </div>
+    </div>
 
-        <!-- Results Section -->
-        <div id="resultsSection" class="hidden">
-            <div class="bg-gray-800 rounded-2xl p-8 areluna-shadow">
-                <h2 class="text-2xl font-bold mb-6 areluna-text-gradient">
-                    <i class="fas fa-chart-bar mr-3"></i>Resultados do Processamento
+    <!-- Invoices Modal -->
+    <div id="invoicesModal" class="modal">
+        <div class="modal-content w-full max-w-6xl">
+            <div class="flex items-center justify-between p-6 border-b border-gray-700">
+                <h2 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="fas fa-file-invoice" style="color: #3b82f6;"></i>
+                    Faturas
                 </h2>
-                <div id="resultsContent"></div>
+                <button onclick="closeModal('invoicesModal')" class="text-gray-400 hover:text-white text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
-        </div>
-
-        <!-- Jobs History -->
-        <div class="mt-8">
-            <div class="bg-gray-800 rounded-2xl p-8 areluna-shadow">
-                <div class="flex items-center justify-between mb-6">
-                    <h2 class="text-2xl font-bold areluna-text-gradient">
-                        <i class="fas fa-history mr-3"></i>Histórico de Processamentos
-                    </h2>
-                    <button id="refreshJobs" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg transition-colors">
-                        <i class="fas fa-sync-alt mr-2"></i>Atualizar
-                    </button>
-                </div>
-                <div id="jobsContainer">
-                    <div class="text-center py-8 text-gray-400">
-                        <i class="fas fa-inbox text-4xl mb-4"></i>
-                        <p>Nenhum processamento encontrado</p>
-                    </div>
+            <div class="overflow-y-auto" style="max-height: calc(90vh - 140px);">
+                <div id="invoicesModalContent" class="p-6">
+                    <!-- Populated by JS -->
                 </div>
             </div>
         </div>
-    </main>
+    </div>
 
-    <!-- Toast Notifications -->
-    <div id="toastContainer" class="fixed top-4 right-4 z-50 space-y-2"></div>
+    <!-- Customers Modal -->
+    <div id="customersModal" class="modal">
+        <div class="modal-content w-full max-w-6xl">
+            <div class="flex items-center justify-between p-6 border-b border-gray-700">
+                <h2 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="fas fa-users" style="color: #10b981;"></i>
+                    Clientes
+                </h2>
+                <button onclick="closeModal('customersModal')" class="text-gray-400 hover:text-white text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="overflow-y-auto" style="max-height: calc(90vh - 140px);">
+                <div id="customersModalContent" class="p-6">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <script src="/js/app.js"></script>
+    <!-- Products Modal -->
+    <div id="productsModal" class="modal">
+        <div class="modal-content w-full max-w-6xl">
+            <div class="flex items-center justify-between p-6 border-b border-gray-700">
+                <h2 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="fas fa-box" style="color: #f59e0b;"></i>
+                    Produtos e Serviços
+                </h2>
+                <button onclick="closeModal('productsModal')" class="text-gray-400 hover:text-white text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="overflow-y-auto" style="max-height: calc(90vh - 140px);">
+                <div id="productsModalContent" class="p-6">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Taxes Modal -->
+    <div id="taxesModal" class="modal">
+        <div class="modal-content w-full max-w-4xl">
+            <div class="flex items-center justify-between p-6 border-b border-gray-700">
+                <h2 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="fas fa-percent" style="color: #ef4444;"></i>
+                    Impostos
+                </h2>
+                <button onclick="closeModal('taxesModal')" class="text-gray-400 hover:text-white text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="overflow-y-auto" style="max-height: calc(90vh - 140px);">
+                <div id="taxesModalContent" class="p-6">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app-modal.js"></script>
 </body>
 </html>
+

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultados SAF-T</title>
+    <script>
+        // Redirecionar para a página principal e carregar automaticamente os dados
+        window.location.href = '/';
+        
+        // Após 2 segundos, carregar os dados do último job
+        setTimeout(async () => {
+            try {
+                const response = await fetch('/api/saft/c563fade-abfc-4af1-9f5d-2ffb8e5f64f4/full-extract');
+                const result = await response.json();
+                
+                if (result.success) {
+                    window.currentData = result.data;
+                    window.currentJobId = 'c563fade-abfc-4af1-9f5d-2ffb8e5f64f4';
+                    
+                    // Chamar a função de exibição (se disponível)
+                    if (typeof displayResults === 'function') {
+                        displayResults();
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao carregar dados:', error);
+            }
+        }, 2000);
+    </script>
+</head>
+<body>
+    <p>Carregando resultados...</p>
+</body>
+</html>
+

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Display Results</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-900 text-white p-8">
+    <h1 class="text-3xl font-bold mb-8">🔬 Teste Display Results</h1>
+    
+    <div class="mb-8">
+        <button onclick="testAPI()" class="bg-blue-600 px-6 py-3 rounded-lg hover:bg-blue-500 mr-4">
+            1. Testar API
+        </button>
+        <button onclick="testDisplayWithMockData()" class="bg-green-600 px-6 py-3 rounded-lg hover:bg-green-500 mr-4">
+            2. Testar displayResults()
+        </button>
+        <button onclick="testElements()" class="bg-yellow-600 px-6 py-3 rounded-lg hover:bg-yellow-500">
+            3. Verificar Elementos
+        </button>
+    </div>
+
+    <div id="log" class="bg-gray-800 p-4 rounded-lg font-mono text-sm max-h-96 overflow-y-auto mb-8"></div>
+
+    <!-- Área de resultados (igual ao index.html) -->
+    <div id="resultsSection" class="hidden mb-8">
+        <div class="bg-gray-800 rounded-xl p-6">
+            <h2 class="text-2xl font-bold mb-4">📊 Resultados do Processamento</h2>
+            <div id="resultsContent"></div>
+        </div>
+    </div>
+
+    <script src="/js/app-v2.js"></script>
+    <script>
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const colors = {
+                success: 'text-green-400',
+                error: 'text-red-400',
+                info: 'text-blue-400',
+                warning: 'text-yellow-400'
+            };
+            const timestamp = new Date().toLocaleTimeString('pt-PT');
+            logDiv.innerHTML += `<div class="${colors[type]}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        async function testAPI() {
+            log('🔍 Testando API...', 'info');
+            try {
+                const response = await fetch('http://localhost:3000/api/saft/jobs');
+                log(`Status: ${response.status}`, response.ok ? 'success' : 'error');
+                
+                const data = await response.json();
+                log(`Dados recebidos: ${JSON.stringify(data).substring(0, 100)}...`, 'success');
+                
+                if (data.success && data.data && data.data.jobs && data.data.jobs.length > 0) {
+                    log(`✅ Encontrados ${data.data.jobs.length} job(s)`, 'success');
+                    return data.data.jobs[0];
+                } else {
+                    log('⚠️ Nenhum job encontrado', 'warning');
+                    return null;
+                }
+            } catch (error) {
+                log(`❌ Erro: ${error.message}`, 'error');
+                return null;
+            }
+        }
+
+        function testDisplayWithMockData() {
+            log('🎨 Testando displayResults() com dados mock...', 'info');
+            
+            const mockData = {
+                jobId: 'test-' + Date.now(),
+                filename: 'TESTE.xml',
+                companyCode: 'INST',
+                companyName: 'Instituto AreLuna',
+                periodLabel: '2025-07',
+                status: 'completed',
+                stats: {
+                    totalInvoices: 25,
+                    totalLines: 150,
+                    totalVATAmount: 2500.75,
+                    processingTime: 1.2,
+                    fileSize: 3774549,
+                    errors: 0,
+                    warnings: 2,
+                    validationScore: 95
+                }
+            };
+
+            try {
+                if (typeof app === 'undefined') {
+                    log('❌ Objeto app não encontrado!', 'error');
+                    return;
+                }
+
+                if (typeof app.displayResults !== 'function') {
+                    log('❌ Função displayResults não encontrada!', 'error');
+                    return;
+                }
+
+                log('✅ Chamando app.displayResults()...', 'info');
+                app.displayResults(mockData);
+                log('✅ displayResults() executado!', 'success');
+                
+                // Verificar se os resultados apareceram
+                setTimeout(() => {
+                    const resultsSection = document.getElementById('resultsSection');
+                    const isVisible = resultsSection && !resultsSection.classList.contains('hidden');
+                    log(`Seção de resultados visível: ${isVisible ? 'SIM ✓' : 'NÃO ✗'}`, isVisible ? 'success' : 'error');
+                    
+                    if (isVisible) {
+                        log('🎉 SUCESSO! Os resultados estão visíveis!', 'success');
+                    } else {
+                        log('❌ PROBLEMA: Os resultados não ficaram visíveis', 'error');
+                    }
+                }, 100);
+                
+            } catch (error) {
+                log(`❌ Erro ao executar displayResults: ${error.message}`, 'error');
+                console.error('Erro completo:', error);
+            }
+        }
+
+        function testElements() {
+            log('🔍 Verificando elementos HTML...', 'info');
+            
+            const elements = {
+                'resultsSection': document.getElementById('resultsSection'),
+                'resultsContent': document.getElementById('resultsContent'),
+                'app object': typeof app !== 'undefined' ? app : null,
+                'app.displayResults': typeof app?.displayResults === 'function' ? 'Função existe' : null
+            };
+
+            for (const [name, element] of Object.entries(elements)) {
+                if (element) {
+                    log(`✅ ${name}: Existe`, 'success');
+                } else {
+                    log(`❌ ${name}: NÃO existe`, 'error');
+                }
+            }
+
+            // Verificar se resultsSection está hidden
+            const resultsSection = document.getElementById('resultsSection');
+            if (resultsSection) {
+                const isHidden = resultsSection.classList.contains('hidden');
+                log(`resultsSection.hidden: ${isHidden ? 'SIM' : 'NÃO'}`, isHidden ? 'info' : 'warning');
+            }
+        }
+
+        // Executar teste automático ao carregar
+        window.addEventListener('load', () => {
+            log('🚀 Página carregada', 'success');
+            testElements();
+        });
+    </script>
+</body>
+</html>
+
+
